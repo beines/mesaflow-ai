@@ -33,3 +33,13 @@ export function reservationInstant(time: string, zone: string, now = new Date())
  const localAsUTC=Date.parse(`${get('year')}-${get('month')}-${get('day')}T${get('hour')}:${get('minute')}:${get('second')}Z`);
  return new Date(guess.getTime()-(localAsUTC-guess.getTime())).toISOString();
 }
+export const capacitySimulationSchema = z.object({
+ restaurantId: z.uuid(),
+ demandPerHour: z.number().min(0).max(500),
+ stayMinutes: z.number().min(15).max(480),
+ cleaningMinutes: z.number().min(0).max(120),
+ partySize: z.number().int().min(1).max(20),
+ demandIncreasePercent: z.number().min(0).max(300),
+ addedTables: z.number().int().min(0).max(100),
+ stayReductionMinutes: z.number().min(0).max(465),
+});
