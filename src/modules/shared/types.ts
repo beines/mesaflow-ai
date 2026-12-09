@@ -66,6 +66,7 @@ export interface QueueEntry {
   guestName: string;
   partySize: number;
   joinedAt: ClockTime;
+  waitMinutes?: number;
   /** When the group was seated or gave up; null while still in the queue. */
   closedAt: ClockTime | null;
   status: QueueStatus;

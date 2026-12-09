@@ -1,3 +1,4 @@
+import { RecordActions } from "@/components/record-actions";
 import { Users } from "lucide-react";
 
 import {
@@ -71,6 +72,7 @@ export function TableCard({
           : ""}
       </p>
 
+      <div className="mt-2 flex justify-end"><RecordActions entity="tables" id={table.id}/></div>
       <Select
         value={table.status}
         onValueChange={(value) => {

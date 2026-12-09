@@ -23,6 +23,7 @@ export function NewQueueDialog() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [partySize, setPartySize] = useState("2");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleOpenChange(next: boolean) {
@@ -34,7 +35,7 @@ export function NewQueueDialog() {
     setOpen(next);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const size = Number(partySize);
     const problem = validateGuest(name, size);
@@ -42,7 +43,10 @@ export function NewQueueDialog() {
       setError(problem);
       return;
     }
-    addQueueEntry({ guestName: name.trim(), partySize: size });
+    setBusy(true);
+    const saved = await addQueueEntry({ guestName: name.trim(), partySize: size });
+    setBusy(false);
+    if (!saved) return;
     toast.success(`${name.trim()} entrou na fila`);
     setOpen(false);
   }
@@ -98,7 +102,7 @@ export function NewQueueDialog() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button type="submit">Adicionar</Button>
+            <Button type="submit" disabled={busy}>Adicionar</Button>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -32,7 +32,7 @@ export function TablesPage({ statusFilter }: { statusFilter: TableStatus | undef
       />
 
       <nav aria-label="Filtrar por status" className="flex flex-wrap gap-2">
-        <Link to="/mesas" search={{}} className={cn(chip, statusFilter ? chipIdle : chipActive)}>
+        <Link to="/mesas" search={(prev) => ({ restaurant: prev.restaurant })} className={cn(chip, statusFilter ? chipIdle : chipActive)}>
           Todas
           <span className="tabular-nums opacity-70">{state.tables.length}</span>
         </Link>
@@ -40,7 +40,7 @@ export function TablesPage({ statusFilter }: { statusFilter: TableStatus | undef
           <Link
             key={status}
             to="/mesas"
-            search={{ status }}
+            search={(prev) => ({ restaurant: prev.restaurant, status })}
             className={cn(chip, statusFilter === status ? chipActive : chipIdle)}
           >
             {TABLE_STATUS_LABEL[status]}
@@ -60,8 +60,8 @@ export function TablesPage({ statusFilter }: { statusFilter: TableStatus | undef
               key={table.id}
               table={table}
               now={state.now}
-              onStatusChange={(status) => {
-                setTableStatus(table.id, status);
+              onStatusChange={async (status) => {
+                if (!(await setTableStatus(table.id, status))) return;
                 toast.success(`Mesa ${table.number}: ${TABLE_STATUS_LABEL[status].toLowerCase()}`);
               }}
             />

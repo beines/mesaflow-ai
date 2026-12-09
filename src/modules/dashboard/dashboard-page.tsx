@@ -39,10 +39,10 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Dashboard"
         title="Visão da operação"
-        description={`Situação do salão às ${state.now}, serviço do jantar. Os números reagem às mudanças feitas em Mesas.`}
+        description={`Situação do salão às ${state.now}, dados do restaurante no Lovable Cloud.`}
         actions={
           <Button asChild variant="outline">
-            <Link to="/mesas">
+            <Link to="/mesas" search={(prev) => ({ restaurant: prev.restaurant })}>
               Gerenciar mesas
               <ArrowRight aria-hidden="true" />
             </Link>
@@ -133,7 +133,7 @@ export function DashboardPage() {
           title="Próximas reservas"
           description="Confirmadas e pendentes para hoje."
           action={
-            <Link to="/reservas" className="text-sm font-medium text-primary hover:underline">
+            <Link to="/reservas" search={(prev) => ({ restaurant: prev.restaurant })} className="text-sm font-medium text-primary hover:underline">
               Ver reservas
             </Link>
           }
@@ -168,7 +168,7 @@ export function DashboardPage() {
           action={
             <Link
               to="/reservas"
-              search={{ aba: "fila" }}
+              search={(prev) => ({ restaurant: prev.restaurant, aba: "fila" })}
               className="text-sm font-medium text-primary hover:underline"
             >
               Ver fila
@@ -195,7 +195,7 @@ export function DashboardPage() {
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums">
                     <Hourglass className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    {minutesSince(entry.joinedAt, state.now)} min
+                    {Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, state.now))} min
                   </span>
                 </li>
               ))}

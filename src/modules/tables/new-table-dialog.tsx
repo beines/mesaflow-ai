@@ -31,6 +31,7 @@ export function NewTableDialog() {
   const [number, setNumber] = useState("");
   const [capacity, setCapacity] = useState("4");
   const [area, setArea] = useState(state.areas[0] ?? "");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleOpenChange(next: boolean) {
@@ -44,7 +45,7 @@ export function NewTableDialog() {
     setOpen(next);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const parsedNumber = Number(number);
     const parsedCapacity = Number(capacity);
@@ -62,7 +63,10 @@ export function NewTableDialog() {
       return;
     }
 
-    addTable({ number: parsedNumber, capacity: parsedCapacity, area });
+    setBusy(true);
+    const saved = await addTable({ number: parsedNumber, capacity: parsedCapacity, area });
+    setBusy(false);
+    if (!saved) return;
     toast.success(`Mesa ${parsedNumber} cadastrada`);
     setOpen(false);
   }
@@ -133,7 +137,7 @@ export function NewTableDialog() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button type="submit">Cadastrar</Button>
+            <Button type="submit" disabled={busy}>Cadastrar</Button>
           </DialogFooter>
         </form>
       </DialogContent>

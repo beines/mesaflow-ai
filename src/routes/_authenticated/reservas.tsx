@@ -7,7 +7,7 @@ const title = "Reservas e filas — MesaFlow AI";
 const description =
   "Crie reservas, registre grupos na fila de espera, atualize os atendimentos e consulte o histórico.";
 
-export const Route = createFileRoute("/reservas")({
+export const Route = createFileRoute("/_authenticated/reservas")({
   validateSearch: (search: Record<string, unknown>): { aba?: ReservationsTab } => {
     const aba = search["aba"];
     return isReservationsTab(aba) ? { aba } : {};

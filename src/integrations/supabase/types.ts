@@ -14,13 +14,311 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      operational_events: {
+        Row: {
+          duration_minutes: number | null
+          event_timestamp: string
+          event_type: string
+          id: string
+          metadata: NonNullable<Json>
+          restaurant_id: string
+          table_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          duration_minutes?: number | null
+          event_timestamp?: string
+          event_type: string
+          id?: string
+          metadata?: NonNullable<Json>
+          restaurant_id: string
+          table_id?: string | null
+        }
+        Update: {
+          duration_minutes?: number | null
+          event_timestamp?: string
+          event_type?: string
+          id?: string
+          metadata?: NonNullable<Json>
+          restaurant_id?: string
+          table_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operational_events_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operational_events_restaurant_id_table_id_fkey"
+            columns: ["restaurant_id", "table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["restaurant_id", "id"]
+          },
+        ]
+      }
+      queue: {
+        Row: {
+          arrival_time: string
+          closed_at: string | null
+          customer_name: string
+          estimated_wait_minutes: number
+          id: string
+          party_size: number
+          restaurant_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          arrival_time?: string
+          closed_at?: string | null
+          customer_name: string
+          estimated_wait_minutes?: number
+          id?: string
+          party_size: number
+          restaurant_id: string
+          status?: string
+        }
+        Update: {
+          arrival_time?: string
+          closed_at?: string | null
+          customer_name?: string
+          estimated_wait_minutes?: number
+          id?: string
+          party_size?: number
+          restaurant_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "queue_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      reservations: {
+        Row: {
+          created_at: string
+          customer_name: string
+          id: string
+          party_size: number
+          reservation_time: string
+          restaurant_id: string
+          status: string
+          table_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          customer_name: string
+          id?: string
+          party_size: number
+          reservation_time: string
+          restaurant_id: string
+          status?: string
+          table_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          customer_name?: string
+          id?: string
+          party_size?: number
+          reservation_time?: string
+          restaurant_id?: string
+          status?: string
+          table_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reservations_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "reservations_restaurant_id_table_id_fkey"
+            columns: ["restaurant_id", "table_id"]
+            isOneToOne: false
+            referencedRelation: "tables"
+            referencedColumns: ["restaurant_id", "id"]
+          },
+        ]
+      }
+      restaurant_memberships: {
+        Row: {
+          restaurant_id: string
+          role: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          restaurant_id: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          restaurant_id?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "restaurant_memberships_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      restaurants: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          timezone: string
+          total_tables: number
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          timezone?: string
+          total_tables?: number
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          timezone?: string
+          total_tables?: number
+        }
+        Relationships: []
+      }
+      simulations: {
+        Row: {
+          calculated_results: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          input_parameters: NonNullable<Json>
+          restaurant_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          calculated_results: NonNullable<Json>
+          created_at?: string
+          created_by: string
+          id?: string
+          input_parameters: NonNullable<Json>
+          restaurant_id: string
+        }
+        Update: {
+          calculated_results?: NonNullable<Json>
+          created_at?: string
+          created_by?: string
+          id?: string
+          input_parameters?: NonNullable<Json>
+          restaurant_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "simulations_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tables: {
+        Row: {
+          area: string
+          capacity: number
+          id: string
+          occupied_at: string | null
+          party_size: number | null
+          released_at: string | null
+          restaurant_id: string
+          status: string
+          table_number: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          area?: string
+          capacity: number
+          id?: string
+          occupied_at?: string | null
+          party_size?: number | null
+          released_at?: string | null
+          restaurant_id: string
+          status?: string
+          table_number: number
+          updated_at?: string
+        }
+        Update: {
+          area?: string
+          capacity?: number
+          id?: string
+          occupied_at?: string | null
+          party_size?: number | null
+          released_at?: string | null
+          restaurant_id?: string
+          status?: string
+          table_number?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tables_restaurant_id_fkey"
+            columns: ["restaurant_id"]
+            isOneToOne: false
+            referencedRelation: "restaurants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      restaurant_access: {
+        Args: { rid: string; writing?: boolean }
+        Returns: boolean
+      }
+      restaurant_admin: { Args: { rid: string }; Returns: boolean }
+      run_capacity_simulation: {
+        Args: {
+          added_tables?: number
+          arrivals_per_hour: number
+          rid: string
+          service_minutes: number
+        }
+        Returns: {
+          calculated_results: NonNullable<Json>
+          created_at: string
+          created_by: string
+          id: string
+          input_parameters: NonNullable<Json>
+          restaurant_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "simulations"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
     }
     Enums: {
       [_ in never]: never

@@ -6,7 +6,7 @@ const title = "Dashboard — MesaFlow AI";
 const description =
   "Ocupação das mesas, fila de espera e reservas do restaurante em um painel de indicadores.";
 
-export const Route = createFileRoute("/")({
+export const Route = createFileRoute("/_authenticated/")({
   head: () => ({
     meta: [
       { title },

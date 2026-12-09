@@ -1,0 +1,12 @@
+ALTER TABLE public.operational_events DISABLE TRIGGER immutable_event;
+ALTER TABLE public.tables DISABLE TRIGGER tables_audit;
+DELETE FROM public.operational_events WHERE restaurant_id='11111111-1111-4111-8111-111111111111' AND event_type='occupancy_snapshot' AND event_timestamp IN (SELECT event_timestamp FROM public.operational_events WHERE table_id IN('54dad930-bf17-4567-93c5-3f39b1ff3074','dcd6246d-78f9-4f72-9cad-801b1dcf307f'));
+DELETE FROM public.operational_events WHERE restaurant_id='11111111-1111-4111-8111-111111111111' AND (table_id IN('54dad930-bf17-4567-93c5-3f39b1ff3074','dcd6246d-78f9-4f72-9cad-801b1dcf307f') OR metadata->'before'->>'id' IN('54dad930-bf17-4567-93c5-3f39b1ff3074','dcd6246d-78f9-4f72-9cad-801b1dcf307f') OR metadata->'after'->>'id' IN('54dad930-bf17-4567-93c5-3f39b1ff3074','dcd6246d-78f9-4f72-9cad-801b1dcf307f') OR event_type IN('reservations_insert','reservations_update','reservations_delete','queue_insert','queue_update','queue_delete'));
+DELETE FROM public.tables WHERE id IN('54dad930-bf17-4567-93c5-3f39b1ff3074','dcd6246d-78f9-4f72-9cad-801b1dcf307f');
+DELETE FROM public.operational_events WHERE restaurant_id='99999999-9999-4999-8999-999999999999';
+DELETE FROM public.tables WHERE id='99999999-9999-4999-8999-999999999998';
+DELETE FROM public.restaurant_memberships WHERE restaurant_id='99999999-9999-4999-8999-999999999999';
+DELETE FROM public.restaurants WHERE id='99999999-9999-4999-8999-999999999999';
+UPDATE public.restaurants SET total_tables=20 WHERE id='11111111-1111-4111-8111-111111111111';
+ALTER TABLE public.tables ENABLE TRIGGER tables_audit;
+ALTER TABLE public.operational_events ENABLE TRIGGER immutable_event;

@@ -7,7 +7,7 @@ const title = "Gestão de mesas — MesaFlow AI";
 const description =
   "Cadastre mesas, informe a capacidade e acompanhe o status e os horários de ocupação e liberação.";
 
-export const Route = createFileRoute("/mesas")({
+export const Route = createFileRoute("/_authenticated/mesas")({
   validateSearch: (search: Record<string, unknown>): { status?: TableStatus } => {
     const status = search["status"];
     return isTableStatus(status) ? { status } : {};

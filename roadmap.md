@@ -7,9 +7,11 @@
 # Conexão com Lovable Cloud
 - [x] Inspecionar dados e telas atuais; apresentar esquema e políticas antes de alterar o banco.
 - [x] Incorporar em uma única revisão os cinco ajustes: vínculo com role, RLS, histórico preservado, status restritos e dados atuais mantidos.
-- [ ] Aprovar proposta de esquema e isolamento por restaurante.
-- [ ] Definir necessidade de perfis e parâmetros das simulações.
-- [ ] Ativar Cloud, criar tabelas, políticas e registros fictícios iniciais.
-- [ ] Conectar dashboard e cadastros à persistência, com acesso autenticado.
-- [ ] Implementar edição/exclusão apropriadas e simulações persistidas.
-- [ ] Verificar persistência e isolamento entre contas/restaurantes.
+- [x] Aprovar proposta de esquema e isolamento por restaurante.
+- [x] Usar contas sem perfis adicionais e modelo explícito de comparação de capacidade.
+- [x] Ativar Cloud, criar tabelas, políticas e registros fictícios iniciais.
+- [x] Conectar dashboard e cadastros à persistência, com acesso autenticado.
+- [x] Implementar edição/exclusão apropriadas e simulações persistidas.
+- [x] Verificar persistência e isolamento entre contas/restaurantes com contas temporárias.
+- [ ] Vincular a conta responsável ao restaurante inicial — aguarda e-mail e conta criada/confirmada.
+- [ ] Confirmar login real e recuperação por e-mail — aguarda interação do usuário com os links e provedores.

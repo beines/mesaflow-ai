@@ -20,11 +20,11 @@ const modules = [
   { title: "Dashboard", to: "/", icon: LayoutDashboard },
   { title: "Mesas", to: "/mesas", icon: Utensils },
   { title: "Reservas e filas", to: "/reservas", icon: CalendarClock },
+  { title: "Simulador", to: "/simulacoes", icon: SlidersHorizontal },
 ] as const;
 
 // Modules not built yet: shown as plain text, never as a link or button.
 const upcoming = [
-  { title: "Simulador", icon: SlidersHorizontal },
   { title: "Copiloto de IA", icon: Bot },
 ];
 
@@ -57,7 +57,7 @@ export function AppSidebar() {
                     tooltip={item.title}
                     className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
                   >
-                    <Link to={item.to} onClick={() => setOpenMobile(false)}>
+                    <Link to={item.to} search={(prev) => prev['restaurant'] ? { restaurant: prev['restaurant'] } : {}} onClick={() => setOpenMobile(false)}>
                       <item.icon aria-hidden="true" />
                       <span>{item.title}</span>
                     </Link>
@@ -91,7 +91,7 @@ export function AppSidebar() {
 
       <SidebarFooter>
         <p className="px-2 pb-1 text-xs leading-relaxed text-sidebar-foreground/55 group-data-[collapsible=icon]:hidden">
-          Ambiente de demonstração. Todos os dados são fictícios.
+          Dados persistidos no Lovable Cloud.
         </p>
       </SidebarFooter>
     </Sidebar>

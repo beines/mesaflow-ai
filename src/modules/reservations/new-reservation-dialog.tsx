@@ -36,6 +36,7 @@ export function NewReservationDialog() {
   const [time, setTime] = useState("21:00");
   const [partySize, setPartySize] = useState("2");
   const [status, setStatus] = useState<ReservationStatus>("confirmada");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleOpenChange(next: boolean) {
@@ -49,7 +50,7 @@ export function NewReservationDialog() {
     setOpen(next);
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const size = Number(partySize);
     const problem = validateGuest(name, size);
@@ -61,7 +62,10 @@ export function NewReservationDialog() {
       setError("Informe um horário válido.");
       return;
     }
-    addReservation({ guestName: name.trim(), time, partySize: size, status });
+    setBusy(true);
+    const saved = await addReservation({ guestName: name.trim(), time, partySize: size, status });
+    setBusy(false);
+    if (!saved) return;
     toast.success(`Reserva de ${name.trim()} criada para ${time}`);
     setOpen(false);
   }
@@ -144,7 +148,7 @@ export function NewReservationDialog() {
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancelar
             </Button>
-            <Button type="submit">Criar reserva</Button>
+            <Button type="submit" disabled={busy}>Criar reserva</Button>
           </DialogFooter>
         </form>
       </DialogContent>

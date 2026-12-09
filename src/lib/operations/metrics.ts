@@ -46,7 +46,7 @@ export function computeDashboardMetrics(input: {
   const counts = countByStatus(input.tables);
   const totalTables = input.tables.length;
   const waiting = input.queue.filter((entry) => entry.status === "aguardando");
-  const totalWait = waiting.reduce((sum, entry) => sum + minutesSince(entry.joinedAt, input.now), 0);
+  const totalWait = waiting.reduce((sum, entry) => sum + (entry.waitMinutes ?? minutesSince(entry.joinedAt, input.now)), 0);
 
   return {
     totalTables,

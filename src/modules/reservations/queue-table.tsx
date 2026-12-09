@@ -1,3 +1,4 @@
+import { RecordActions } from "@/components/record-actions";
 import {
   Select,
   SelectContent,
@@ -56,7 +57,7 @@ export function QueueTable({
               <TableCell className="tabular-nums">{entry.partySize}</TableCell>
               <TableCell className="tabular-nums">{entry.joinedAt}</TableCell>
               <TableCell className="tabular-nums">
-                {minutesSince(entry.joinedAt, entry.closedAt ?? now)} min
+                {Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, entry.closedAt ?? now))} min
               </TableCell>
               <TableCell>
                 <Select
@@ -76,6 +77,7 @@ export function QueueTable({
                     ))}
                   </SelectContent>
                 </Select>
+                <RecordActions entity="queue" id={entry.id}/>
               </TableCell>
             </TableRow>
           ))}
