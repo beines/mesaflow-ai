@@ -6,7 +6,7 @@
 
 # Conexão com Lovable Cloud
 - [x] Inspecionar dados e telas atuais; apresentar esquema e políticas antes de alterar o banco.
-- [ ] Incorporar em uma única revisão os cinco ajustes: vínculo com role, RLS, histórico preservado, status restritos e dados atuais mantidos.
+- [x] Incorporar em uma única revisão os cinco ajustes: vínculo com role, RLS, histórico preservado, status restritos e dados atuais mantidos.
 - [ ] Aprovar proposta de esquema e isolamento por restaurante.
 - [ ] Definir necessidade de perfis e parâmetros das simulações.
 - [ ] Ativar Cloud, criar tabelas, políticas e registros fictícios iniciais.
