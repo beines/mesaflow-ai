@@ -6,6 +6,15 @@ import { isTableStatus, isReservationStatus, isQueueStatus, type RestaurantState
 function object(value:Json|undefined):Record<string,Json|undefined> {
  return value && typeof value==='object' && !Array.isArray(value) ? value : {};
 }
+async function allRows<T>(request:(from:number,to:number)=>PromiseLike<{data:T[]|null;error:unknown}>):Promise<T[]> {
+ const rows:T[]=[];
+ for(let from=0;;from+=500){
+  const page=await request(from,from+499);
+  if(page.error)throw new Error('Não foi possível consultar todos os registros do restaurante.');
+  const batch=page.data ?? [];rows.push(...batch);
+  if(batch.length<500)return rows;
+ }
+}
 export const getOperations = createServerFn({method:'POST'}).middleware([requireSupabaseAuth]).inputValidator(selectionSchema).handler(async({data,context})=>{
  const client=context.supabase;
  const {data:memberships,error:membershipError}=await client.from('restaurant_memberships').select('restaurant_id,role').eq('user_id',context.userId);
@@ -16,14 +25,14 @@ export const getOperations = createServerFn({method:'POST'}).middleware([require
  if(data.restaurantId && !restaurant) throw new Error('Você não tem acesso a este restaurante.');
  if(!restaurant) return {restaurants:restaurants ?? [],restaurant:null,role:null,state:null,simulations:[],records:{tables:[],reservations:[],queue:[]}};
  const rid=restaurant.id;
- const [t,r,q,e,s]=await Promise.all([
- client.from('tables').select('*').eq('restaurant_id',rid).order('table_number'),
- client.from('reservations').select('*').eq('restaurant_id',rid).order('reservation_time'),
- client.from('queue').select('*').eq('restaurant_id',rid).order('arrival_time'),
- client.from('operational_events').select('*').eq('restaurant_id',rid).order('event_timestamp',{ascending:false}).limit(1000),
- client.from('simulations').select('*').eq('restaurant_id',rid).order('created_at',{ascending:false}).limit(100),
+ const [tableRows,reservationRows,queueRows,eventRows,simulationRows]=await Promise.all([
+ allRows((from,to)=>client.from('tables').select('*').eq('restaurant_id',rid).order('table_number').range(from,to)),
+ allRows((from,to)=>client.from('reservations').select('*').eq('restaurant_id',rid).order('reservation_time').order('id').range(from,to)),
+ allRows((from,to)=>client.from('queue').select('*').eq('restaurant_id',rid).order('arrival_time').order('id').range(from,to)),
+ allRows((from,to)=>client.from('operational_events').select('*').eq('restaurant_id',rid).order('event_timestamp',{ascending:false}).order('id').range(from,to)),
+ allRows((from,to)=>client.from('simulations').select('*').eq('restaurant_id',rid).order('created_at',{ascending:false}).order('id').range(from,to)),
  ]);
- if(t.error||r.error||q.error||e.error||s.error) throw new Error('Não foi possível carregar os dados do restaurante. Tente novamente.');
+ const t={data:tableRows},r={data:reservationRows},q={data:queueRows},e={data:eventRows},s={data:simulationRows};
  const now=new Date(); const zone=restaurant.timezone; const today=serviceDate(now.toISOString(),zone);
  const time=(iso:string|null)=>clock(iso,zone);
  const tables=(t.data ?? []).map(row=>{if(!isTableStatus(row.status)) throw new Error('Status de mesa inválido');return {id:row.id,number:row.table_number,capacity:row.capacity,area:row.area,status:row.status,partySize:row.party_size,occupiedAt:time(row.occupied_at),releasedAt:time(row.released_at)};});
