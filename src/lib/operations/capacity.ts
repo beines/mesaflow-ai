@@ -138,3 +138,41 @@ export const ENGINE_LIMITATIONS = [
   "Mesas reservadas ou indisponíveis ficam fora da capacidade operacional.",
   "Grupos maiores que a mesa não são acomodados juntando mesas; grupos pequenos em mesas grandes desperdiçam lugares.",
 ];
+
+export interface CapacityParameters {
+  demandPerHour: number;
+  stayMinutes: number;
+  cleaningMinutes: number;
+  partySize: number;
+  demandIncreasePercent: number;
+  addedTables: number;
+  stayReductionMinutes: number;
+}
+
+/** Current scenario plus three alternatives, each changing a single lever. */
+export function buildCapacityReport(params: CapacityParameters, tables: EngineTable[], groupsAhead: number[]) {
+  finite(params.demandIncreasePercent, "Aumento de demanda", 0, 300);
+  finite(params.addedTables, "Mesas adicionais", 0, 100);
+  finite(params.stayReductionMinutes, "Redução da permanência", 0, 465);
+  check(params.stayMinutes - params.stayReductionMinutes >= 15, "A permanência reduzida deve ser de pelo menos 15 min.");
+  const total = tables.length;
+  const usable = tables.filter((t) => t.status !== "reservada").length;
+  const base = { totalTables: total, usableTables: usable, demandPerHour: params.demandPerHour, stayMinutes: params.stayMinutes, cleaningMinutes: params.cleaningMinutes };
+  const wait = (stay: number) => estimateWait({ tables, groupsAhead, partySize: params.partySize, stayMinutes: stay, cleaningMinutes: params.cleaningMinutes });
+  const shorter = params.stayMinutes - params.stayReductionMinutes;
+  const scenarios = [
+    { key: "atual", label: "Cenário atual", ...simulateScenario(base), wait: wait(params.stayMinutes) },
+    { key: "maior_demanda", label: `Demanda +${params.demandIncreasePercent}%`, ...simulateScenario({ ...base, demandPerHour: params.demandPerHour * (1 + params.demandIncreasePercent / 100) }), wait: wait(params.stayMinutes) },
+    { key: "mais_mesas", label: `+${params.addedTables} mesas`, ...simulateScenario({ ...base, totalTables: total + params.addedTables, usableTables: usable + params.addedTables }), wait: { minutes: null, reason: NO_RELIABLE_ESTIMATE, assumptions: ["Capacidade e horário de liberação das mesas adicionais são desconhecidos."] } },
+    { key: "menor_permanencia", label: `Permanência ${shorter} min`, ...simulateScenario({ ...base, stayMinutes: shorter }), wait: wait(shorter) },
+  ];
+  return {
+    model_version: CAPACITY_MODEL_VERSION,
+    scenarios,
+    availability: availabilityProjection({ tables, stayMinutes: params.stayMinutes, cleaningMinutes: params.cleaningMinutes }),
+    observed: { tables: total, reserved: total - usable, occupied: tables.filter((t) => t.status === "ocupada").length, groups_waiting: groupsAhead.length, occupancy_rate: round(occupancyRate({ occupied: tables.filter((t) => t.status === "ocupada").length, total }).rate * 100, 1) },
+    assumptions: [`Permanência média de ${params.stayMinutes} min informada como premissa, não medida.`, `Limpeza de ${params.cleaningMinutes} min por giro.`, `Faixa "próxima do limite" a partir de ${NEAR_LIMIT_UTILIZATION * 100}% de utilização.`],
+    limitations: ENGINE_LIMITATIONS,
+  };
+}
+export type CapacityReport = ReturnType<typeof buildCapacityReport>;
