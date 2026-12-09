@@ -1,3 +1,4 @@
+import { RecordActions } from "@/components/record-actions";
 import {
   Select,
   SelectContent,
@@ -78,6 +79,7 @@ export function ReservationsTable({
                     ))}
                   </SelectContent>
                 </Select>
+                <RecordActions entity="reservations" id={reservation.id}/>
               </TableCell>
             </TableRow>
           ))}

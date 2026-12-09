@@ -1,3 +1,4 @@
+import { RecordActions } from "@/components/record-actions";
 import {
   Select,
   SelectContent,
@@ -76,6 +77,7 @@ export function QueueTable({
                     ))}
                   </SelectContent>
                 </Select>
+                <RecordActions entity="queue" id={entry.id}/>
               </TableCell>
             </TableRow>
           ))}

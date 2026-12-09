@@ -32,13 +32,13 @@ export function ReservationsPage({ tab }: { tab: ReservationsTab }) {
   const openQueue = state.queue.filter((entry) => isOpenQueueEntry(entry.status));
   const closedQueue = state.queue.filter((entry) => !isOpenQueueEntry(entry.status));
 
-  function changeReservation(reservation: Reservation, status: ReservationStatus) {
-    setReservationStatus(reservation.id, status);
+  async function changeReservation(reservation: Reservation, status: ReservationStatus) {
+    if (!(await setReservationStatus(reservation.id, status))) return;
     toast.success(`${reservation.guestName}: ${RESERVATION_STATUS_LABEL[status].toLowerCase()}`);
   }
 
-  function changeQueue(entry: QueueEntry, status: QueueStatus) {
-    setQueueStatus(entry.id, status);
+  async function changeQueue(entry: QueueEntry, status: QueueStatus) {
+    if (!(await setQueueStatus(entry.id, status))) return;
     toast.success(`${entry.guestName}: ${QUEUE_STATUS_LABEL[status].toLowerCase()}`);
   }
 

@@ -60,8 +60,8 @@ export function TablesPage({ statusFilter }: { statusFilter: TableStatus | undef
               key={table.id}
               table={table}
               now={state.now}
-              onStatusChange={(status) => {
-                setTableStatus(table.id, status);
+              onStatusChange={async (status) => {
+                if (!(await setTableStatus(table.id, status))) return;
                 toast.success(`Mesa ${table.number}: ${TABLE_STATUS_LABEL[status].toLowerCase()}`);
               }}
             />

@@ -32,4 +32,6 @@ use the editor.
 ## Application architecture
 - Preserve the target project's framework, dependency versions, router bootstrap, and server initialization when importing source; this keeps the app compatible with the managed runtime.
 - Keep feature screens in their source modules and expose them through the existing file-based routes; this preserves the repository's shared UI and navigation contracts.
-- Keep the imported demonstration state in its shared React reducer without adding persistence or authentication; the source app has no live data service or user accounts.
+- Read and mutate operational data through authenticated server functions and the shared query-backed provider; database membership RLS isolates every restaurant and no local demo fallback is allowed.
+- Keep the operational pages under the client-only authenticated layout and public account recovery outside it; sessions must be validated before protected data loads.
+- Preserve operational history with append-only database triggers and restrictive foreign keys; simulation results are computed through a validated authenticated database function.
