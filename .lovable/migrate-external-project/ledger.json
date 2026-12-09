@@ -1,0 +1,100 @@
+[
+  {
+    "capability": "code",
+    "source": "src",
+    "outcome": "migrate",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "schema",
+    "source": "No database code detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "records",
+    "source": "src/modules/shared/demo-data.ts",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "auth identities",
+    "source": "No authentication detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "authorization",
+    "source": "No private access boundaries detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "uploaded file bytes",
+    "source": "public/favicon.svg",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "external providers",
+    "source": "Google Fonts stylesheet",
+    "outcome": "preserve",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "public endpoints",
+    "source": "No API routes detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "callbacks",
+    "source": "None detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "webhooks",
+    "source": "None detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "schedules",
+    "source": "None detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "secrets",
+    "source": "No required variables detected",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "None."
+  },
+  {
+    "capability": "cutover",
+    "source": "GitHub source; no published app URL provided",
+    "outcome": "not_applicable",
+    "status": "verified",
+    "next_action": "No production endpoint changes required."
+  },
+  {
+    "capability": "verification",
+    "source": "Routes /, /mesas, /reservas and demo controls",
+    "outcome": "verify",
+    "status": "verified",
+    "next_action": "None."
+  }
+]

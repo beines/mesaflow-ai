@@ -1,0 +1,33 @@
+{
+  "source": "https://github.com/beines/screenshot-made-exact",
+  "import_mode": "repository source import, not a capture of the GitHub website",
+  "tests": {
+    "files": 2,
+    "passed": 12
+  },
+  "preview": [
+    {
+      "viewport": "desktop",
+      "all_flows": "passed",
+      "overflow": false,
+      "errors": [],
+      "url": "http://localhost:8080/reservas?aba=historico"
+    },
+    {
+      "viewport": "phone",
+      "all_flows": "passed",
+      "overflow": false,
+      "errors": [],
+      "url": "http://localhost:8080/reservas?aba=historico"
+    }
+  ],
+  "additional_checks": [
+    "Occupancy chart renders on desktop and phone",
+    "Google Fonts loaded",
+    "Dialog opens, settles, and closes with Escape",
+    "Phone menu opens, settles, navigates, and closes",
+    "All three content routes have unique page metadata"
+  ],
+  "scope": "Preserved source demo behavior; changes reset on refresh. Simulator and AI copilot remain source coming-soon labels.",
+  "build": "build OK"
+}
