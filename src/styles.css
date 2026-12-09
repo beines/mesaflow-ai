@@ -166,3 +166,19 @@
     font-family: var(--font-sans);
   }
 }
+
+:root {
+  --google-background: oklch(1 0 0);
+  --google-border: oklch(0.565 0.004 240);
+  --google-foreground: oklch(0.239 0 0);
+}
+.google-sign-in {
+  background: var(--google-background);
+  color: var(--google-foreground);
+  border: 1px solid var(--google-border);
+  gap: 10px;
+  padding-inline: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+}

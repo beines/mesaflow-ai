@@ -1,0 +1,3 @@
+import { createFileRoute } from '@tanstack/react-router';
+import { SimulationsPage } from '@/modules/simulations/simulations-page';
+export const Route=createFileRoute('/_authenticated/simulacoes')({head:()=>({meta:[{title:'Simulações — MesaFlow AI'},{name:'description',content:'Simulações de capacidade do restaurante com resultados persistidos.'},{property:'og:title',content:'Simulações — MesaFlow AI'},{property:'og:description',content:'Compare demanda, capacidade e ocupação estimada do restaurante.'},{property:'og:type',content:'website'},{name:'twitter:card',content:'summary_large_image'}]}),component:SimulationsPage});
