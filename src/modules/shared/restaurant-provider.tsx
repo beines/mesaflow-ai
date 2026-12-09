@@ -1,6 +1,8 @@
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { useQueryClient, useSuspenseQuery } from '@tanstack/react-query';
-import { getRouteApi } from '@tanstack/react-router';
+import { getRouteApi,useNavigate } from '@tanstack/react-router';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { operationsQuery } from '@/lib/cloud/queries';
@@ -22,7 +24,7 @@ interface RestaurantContextValue {
 const RestaurantContext=createContext<RestaurantContextValue|null>(null);
 export function RestaurantProvider({children}:{children:ReactNode}){
  const {restaurant}=route.useSearch(); const {data:snapshot}=useSuspenseQuery(operationsQuery(restaurant));
- const client=useQueryClient(); const mutate=useServerFn(mutateOperation);
+ const navigate=useNavigate();const client=useQueryClient(); const mutate=useServerFn(mutateOperation);
  const value=useMemo<RestaurantContextValue|null>(()=>{
   if(!snapshot.state||!snapshot.restaurant)return null;
   const restaurantId=snapshot.restaurant.id;
@@ -35,7 +37,7 @@ export function RestaurantProvider({children}:{children:ReactNode}){
    addQueueEntry:input=>run({kind:'addQueue',restaurantId,customer_name:input.guestName,party_size:input.partySize}),
    setQueueStatus:(id,status)=>run({kind:'queueStatus',restaurantId,id,status})};
  },[snapshot,client,mutate]);
- if(!value)return <section className="mx-auto max-w-lg px-6 py-20"><h1 className="font-display text-2xl font-semibold">Acesso ao restaurante pendente</h1><p className="mt-4 text-muted-foreground">Sua conta ainda não está vinculada a um restaurante. Solicite o vínculo ao responsável pelo MesaFlow AI.</p></section>;
+ if(!value)return <section className="mx-auto max-w-lg px-6 py-20"><h1 className="font-display text-2xl font-semibold">Acesso ao restaurante pendente</h1><p className="mt-4 text-muted-foreground">Sua conta ainda não está vinculada a um restaurante. Solicite o vínculo ao responsável pelo MesaFlow AI.</p><Button className="mt-6" variant="outline" onClick={async()=>{await client.cancelQueries();client.clear();await supabase.auth.signOut();await navigate({to:"/auth",replace:true});}}>Sair</Button></section>;
  return <RestaurantContext.Provider value={value}>{children}</RestaurantContext.Provider>;
 }
 export function useRestaurant(){const value=useContext(RestaurantContext);if(!value)throw new Error('RestaurantProvider ausente');return value;}
