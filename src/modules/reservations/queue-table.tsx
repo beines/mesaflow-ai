@@ -56,7 +56,7 @@ export function QueueTable({
               <TableCell className="tabular-nums">{entry.partySize}</TableCell>
               <TableCell className="tabular-nums">{entry.joinedAt}</TableCell>
               <TableCell className="tabular-nums">
-                {minutesSince(entry.joinedAt, entry.closedAt ?? now)} min
+                {Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, entry.closedAt ?? now))} min
               </TableCell>
               <TableCell>
                 <Select

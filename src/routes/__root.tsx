@@ -11,11 +11,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
-import { AppSidebar } from "@/components/app-sidebar";
-import { DemoBadge } from "@/components/demo-badge";
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { Toaster } from "@/components/ui/sonner";
-import { RestaurantProvider, useRestaurant } from "@/modules/shared/restaurant-provider";
+import { supabase } from "@/integrations/supabase/client";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 
 function NotFoundComponent() {
@@ -134,39 +131,17 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
-function AppHeader() {
-  const { state } = useRestaurant();
-  return (
-    <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b bg-background/90 px-3 backdrop-blur-sm sm:px-6">
-      <SidebarTrigger aria-label="Abrir ou recolher o menu" />
-      <p className="min-w-0 truncate text-sm font-medium">{state.restaurantName}</p>
-      <DemoBadge className="shrink-0" />
-      <p className="ml-auto hidden shrink-0 text-sm text-muted-foreground sm:block">
-        Horário da demonstração{" "}
-        <span className="font-semibold text-foreground tabular-nums">{state.now}</span>
-      </p>
-    </header>
-  );
-}
-
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-
-  return (
-    <QueryClientProvider client={queryClient}>
-      <RestaurantProvider>
-        <SidebarProvider>
-          <AppSidebar />
-          <SidebarInset className="min-w-0">
-            <AppHeader />
-            <main className="mx-auto w-full max-w-7xl flex-1 px-3 py-6 sm:px-6 sm:py-8">
-              {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-              <Outlet />
-            </main>
-          </SidebarInset>
-        </SidebarProvider>
-        <Toaster position="top-right" />
-      </RestaurantProvider>
-    </QueryClientProvider>
-  );
+  const router = useRouter();
+  useEffect(() => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
+      if (event === "SIGNED_OUT") queryClient.clear();
+      void router.invalidate();
+      if (event !== "SIGNED_OUT") void queryClient.invalidateQueries();
+    });
+    return () => subscription.unsubscribe();
+  }, [router, queryClient]);
+  return <QueryClientProvider client={queryClient}><Outlet/><Toaster position="top-right"/></QueryClientProvider>;
 }

@@ -39,7 +39,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Dashboard"
         title="Visão da operação"
-        description={`Situação do salão às ${state.now}, serviço do jantar. Os números reagem às mudanças feitas em Mesas.`}
+        description={`Situação do salão às ${state.now}, dados do restaurante no Lovable Cloud.`}
         actions={
           <Button asChild variant="outline">
             <Link to="/mesas">
@@ -195,7 +195,7 @@ export function DashboardPage() {
                   </span>
                   <span className="flex shrink-0 items-center gap-1 text-sm font-medium tabular-nums">
                     <Hourglass className="size-3.5 text-muted-foreground" aria-hidden="true" />
-                    {minutesSince(entry.joinedAt, state.now)} min
+                    {Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, state.now))} min
                   </span>
                 </li>
               ))}
