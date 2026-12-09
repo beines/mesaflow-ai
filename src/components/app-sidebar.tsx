@@ -57,7 +57,7 @@ export function AppSidebar() {
                     tooltip={item.title}
                     className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
                   >
-                    <Link to={item.to} onClick={() => setOpenMobile(false)}>
+                    <Link to={item.to} search={(prev) => prev['restaurant'] ? { restaurant: prev['restaurant'] } : {}} onClick={() => setOpenMobile(false)}>
                       <item.icon aria-hidden="true" />
                       <span>{item.title}</span>
                     </Link>

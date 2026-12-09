@@ -42,7 +42,7 @@ export function DashboardPage() {
         description={`Situação do salão às ${state.now}, dados do restaurante no Lovable Cloud.`}
         actions={
           <Button asChild variant="outline">
-            <Link to="/mesas">
+            <Link to="/mesas" search={(prev) => ({ restaurant: prev.restaurant })}>
               Gerenciar mesas
               <ArrowRight aria-hidden="true" />
             </Link>
@@ -133,7 +133,7 @@ export function DashboardPage() {
           title="Próximas reservas"
           description="Confirmadas e pendentes para hoje."
           action={
-            <Link to="/reservas" className="text-sm font-medium text-primary hover:underline">
+            <Link to="/reservas" search={(prev) => ({ restaurant: prev.restaurant })} className="text-sm font-medium text-primary hover:underline">
               Ver reservas
             </Link>
           }
@@ -168,7 +168,7 @@ export function DashboardPage() {
           action={
             <Link
               to="/reservas"
-              search={{ aba: "fila" }}
+              search={(prev) => ({ restaurant: prev.restaurant, aba: "fila" })}
               className="text-sm font-medium text-primary hover:underline"
             >
               Ver fila

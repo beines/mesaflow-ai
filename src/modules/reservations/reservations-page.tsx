@@ -67,7 +67,7 @@ export function ReservationsPage({ tab }: { tab: ReservationsTab }) {
           <Link
             key={item.id}
             to="/reservas"
-            search={item.id === "reservas" ? {} : { aba: item.id }}
+            search={(prev) => ({ restaurant: prev.restaurant, ...(item.id === "reservas" ? {} : { aba: item.id }) })}
             className={cn(chip, tab === item.id ? chipActive : chipIdle)}
           >
             {item.label}
