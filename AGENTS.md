@@ -28,3 +28,8 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Application architecture
+- Preserve the target project's framework, dependency versions, router bootstrap, and server initialization when importing source; this keeps the app compatible with the managed runtime.
+- Keep feature screens in their source modules and expose them through the existing file-based routes; this preserves the repository's shared UI and navigation contracts.
+- Keep the imported demonstration state in its shared React reducer without adding persistence or authentication; the source app has no live data service or user accounts.
