@@ -1,4 +1,4 @@
-import { createFileRoute,redirect } from '@tanstack/react-router';
+import { createFileRoute,redirect,useRouter } from '@tanstack/react-router';
 import { z } from 'zod';
 import { supabase } from '@/integrations/supabase/client';
 import { CloudAppShell } from '@/components/cloud-app-shell';
@@ -12,6 +12,10 @@ export const Route=createFileRoute('/_authenticated')({
  loader:({context,deps})=>context.queryClient.ensureQueryData(operationsQuery(deps.restaurant)),
  component:CloudAppShell,
  pendingComponent:()=> <p className="p-8 text-muted-foreground">Carregando seu restaurante…</p>,
- errorComponent:({error,reset})=><div className="p-8"><p role="alert">{error.message}</p><Button className="mt-4" onClick={()=>{reset();}}>Tentar novamente</Button></div>,
+ errorComponent:OperationsError,
  notFoundComponent:()=> <p className="p-8">Restaurante não encontrado.</p>,
 });
+function OperationsError({error,reset}:{error:unknown;reset:()=>void}) {
+ const router=useRouter();
+ return <div className="p-8"><p role="alert">{error instanceof Error?error.message:'Não foi possível carregar o restaurante.'}</p><Button className="mt-4" onClick={()=>{void router.invalidate();reset();}}>Tentar novamente</Button></div>;
+}
