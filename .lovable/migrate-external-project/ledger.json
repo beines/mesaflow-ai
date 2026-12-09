@@ -3,8 +3,8 @@
     "capability": "code",
     "source": "src",
     "outcome": "migrate",
-    "status": "pending",
-    "next_action": "Copy the application source, preserving the target framework configuration."
+    "status": "verified",
+    "next_action": "None."
   },
   {
     "capability": "schema",
@@ -17,8 +17,8 @@
     "capability": "records",
     "source": "src/modules/shared/demo-data.ts",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Preserve bundled demonstration rows."
+    "status": "verified",
+    "next_action": "None."
   },
   {
     "capability": "auth identities",
@@ -38,15 +38,15 @@
     "capability": "uploaded file bytes",
     "source": "public/favicon.svg",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Copy the bundled icon."
+    "status": "verified",
+    "next_action": "None."
   },
   {
     "capability": "external providers",
     "source": "Google Fonts stylesheet",
     "outcome": "preserve",
-    "status": "pending",
-    "next_action": "Verify font loading in preview."
+    "status": "verified",
+    "next_action": "None."
   },
   {
     "capability": "public endpoints",
@@ -94,7 +94,7 @@
     "capability": "verification",
     "source": "Routes /, /mesas, /reservas and demo controls",
     "outcome": "verify",
-    "status": "pending",
-    "next_action": "Run source tests and desktop/phone interactions."
+    "status": "verified",
+    "next_action": "None."
   }
 ]
