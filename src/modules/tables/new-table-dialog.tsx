@@ -64,7 +64,7 @@ export function NewTableDialog() {
     }
 
     setBusy(true);
-    const saved = await addTable({ number: parsedNumber, capacity: parsedCapacity, area }));
+    const saved = await addTable({ number: parsedNumber, capacity: parsedCapacity, area });
     setBusy(false);
     if (!saved) return;
     toast.success(`Mesa ${parsedNumber} cadastrada`);

@@ -63,7 +63,7 @@ export function NewReservationDialog() {
       return;
     }
     setBusy(true);
-    const saved = await addReservation({ guestName: name.trim(), time, partySize: size, status }));
+    const saved = await addReservation({ guestName: name.trim(), time, partySize: size, status });
     setBusy(false);
     if (!saved) return;
     toast.success(`Reserva de ${name.trim()} criada para ${time}`);

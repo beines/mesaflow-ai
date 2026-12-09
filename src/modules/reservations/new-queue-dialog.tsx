@@ -44,7 +44,7 @@ export function NewQueueDialog() {
       return;
     }
     setBusy(true);
-    const saved = await addQueueEntry({ guestName: name.trim(), partySize: size }));
+    const saved = await addQueueEntry({ guestName: name.trim(), partySize: size });
     setBusy(false);
     if (!saved) return;
     toast.success(`${name.trim()} entrou na fila`);
