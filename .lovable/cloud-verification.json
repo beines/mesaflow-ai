@@ -1,0 +1,31 @@
+{
+  "schema": "seven tables created with explicit grants and RLS",
+  "seed": {
+    "restaurants": 1,
+    "tables": 20,
+    "reservations": 8,
+    "queue": 4,
+    "movement_events": 3,
+    "occupancy_points": 10
+  },
+  "unit_tests": 24,
+  "live_security_checks": 27,
+  "viewer_checks": "read allowed; insert/update/delete/simulation/self-promotion denied",
+  "ui_checks": {
+    "crud": "passed",
+    "reload": "passed",
+    "simulations": "passed",
+    "signout": "passed",
+    "phone": "passed",
+    "errors": []
+  },
+  "temporary_data": "removed; original counts rechecked",
+  "temporary_memberships": "removed",
+  "pending": [
+    "Responsible account email and verified account required to grant initial restaurant admin",
+    "Email verification/password reset and real social-provider login require user interaction"
+  ],
+  "linter_review": "Three intentional security-definer entry points: membership helpers read only auth.uid(), simulation RPC checks membership/write role and validates all parameters. Anonymous execute revoked. No administrative client imported in application code.",
+  "simulation_model": "capacity-v1: projected tables * 60 / mean service minutes; no waiting-time forecast",
+  "cloud_auth_defaults": "Email confirmation retained; anonymous signup disabled; Google and Lovable providers enabled"
+}
