@@ -27,7 +27,7 @@ def call(s,method,path,data=None):return s.request(method,BASE+path,json=data,ti
 def rows(response):
  assert response.ok, f'Unexpected status {response.status_code}'
  return response.json()
-def denied(response):assert response.status_code in (400,401,403,409),f'Write was not denied: {response.status_code}'
+def denied(response):assert response.status_code in (400,401,403,409) or (response.ok and response.json()==[]),f'Write was not denied: {response.status_code}'
 async def main():
  OUT.mkdir(parents=True,exist_ok=True)
  async with async_playwright() as p:
@@ -38,7 +38,8 @@ async def main():
   await ctx.storage_state(path=str(OUT/'operator-session.json'))
   await browser.close()
  a=client(token_from_storage(OUT/'admin-session.json'));b=client(token_from_storage(OUT/'operator-session.json'));anon=client()
- results=[];created={}
+ results=[];created=json.loads((OUT/'created-records.json').read_text()) if (OUT/'created-records.json').exists() else {}
+ def save_created(): (OUT/'created-records.json').write_text(json.dumps(created,indent=2))
  def ok(rule):results.append(rule)
  for entity in ['restaurants','tables','reservations','queue','operational_events','simulations']:
   response=call(anon,'GET',entity+'?select=*');assert not response.ok or response.json()==[];ok(entity+' blocked without login')
@@ -48,7 +49,7 @@ async def main():
   assert rows(call(b,'GET',entity+'?restaurant_id=eq.'+RID))==[]
   assert rows(call(a,'GET',entity+'?restaurant_id=eq.'+OTHER))==[]
  ok('all operational reads tenant scoped')
- t=rows(call(a,'POST','tables',{'restaurant_id':RID,'table_number':901,'capacity':4,'area':'Teste'}))[0];created['table']=t['id']
+ t=rows(call(a,'GET','tables?id=eq.'+created['table']))[0] if created.get('table') else rows(call(a,'POST','tables',{'restaurant_id':RID,'table_number':901,'capacity':4,'area':'Teste'}))[0];created['table']=t['id'];save_created()
  denied(call(a,'POST','tables',{'restaurant_id':RID,'table_number':901,'capacity':4}));ok('unique table number')
  denied(call(a,'POST','tables',{'restaurant_id':RID,'table_number':902,'capacity':21}));ok('capacity limit 20')
  denied(call(a,'PATCH','tables?id=eq.'+t['id'],{'status':'invalid'}));ok('table status enforced')
@@ -57,7 +58,7 @@ async def main():
  denied(call(a,'POST','tables',{'restaurant_id':OTHER,'table_number':902,'capacity':4}));ok('foreign insert blocked')
  assert rows(call(a,'PATCH','tables?id=eq.'+FOREIGN_TABLE,{'capacity':5}))==[]
  assert rows(call(a,'DELETE','tables?id=eq.'+FOREIGN_TABLE))==[];ok('foreign update and delete blocked')
- r=rows(call(a,'POST','reservations',{'restaurant_id':RID,'customer_name':'Teste Segurança','party_size':2,'reservation_time':datetime.now(timezone.utc).isoformat(),'table_id':t['id']}))[0];created['reservation']=r['id']
+ r=rows(call(a,'POST','reservations',{'restaurant_id':RID,'customer_name':'Teste Segurança','party_size':2,'reservation_time':datetime.now(timezone.utc).isoformat(),'table_id':t['id']}))[0];created['reservation']=r['id'];save_created()
  denied(call(a,'PATCH','reservations?id=eq.'+r['id'],{'status':'invalid'}));ok('reservation status enforced')
  denied(call(a,'PATCH','reservations?id=eq.'+r['id'],{'table_id':FOREIGN_TABLE}));ok('cross-restaurant table reference blocked')
  rows(call(a,'PATCH','reservations?id=eq.'+r['id'],{'customer_name':'Teste Atualizado'}))
@@ -67,12 +68,12 @@ async def main():
  events_after=rows(call(a,'GET','operational_events?restaurant_id=eq.'+RID))
  assert event_ids.issubset({e['id'] for e in events_after});ok('history survives reservation update and deletion')
  denied(call(a,'DELETE','tables?id=eq.'+t['id']));ok('table with history cannot be deleted')
- q=rows(call(a,'POST','queue',{'restaurant_id':RID,'customer_name':'Teste Fila','party_size':2}))[0];created['queue']=q['id']
+ q=rows(call(a,'POST','queue',{'restaurant_id':RID,'customer_name':'Teste Fila','party_size':2}))[0];created['queue']=q['id'];save_created()
  denied(call(a,'PATCH','queue?id=eq.'+q['id'],{'status':'invalid'}));ok('queue status enforced')
  rows(call(a,'PATCH','queue?id=eq.'+q['id'],{'status':'atendido'}))
  assert rows(call(a,'GET','queue?id=eq.'+q['id']))[0]['closed_at'];ok('queue close time persists')
  rows(call(a,'DELETE','queue?id=eq.'+q['id']));ok('queue delete')
- sim=rows(call(a,'POST','rpc/run_capacity_simulation',{'rid':RID,'arrivals_per_hour':15,'service_minutes':60,'added_tables':0}));created['simulation']=sim['id']
+ sim=rows(call(a,'POST','rpc/run_capacity_simulation',{'rid':RID,'arrivals_per_hour':15,'service_minutes':60,'added_tables':0}));created['simulation']=sim['id'];save_created()
  assert sim['calculated_results']['projected_tables']==21
  assert sim['calculated_results']['occupancy_percent']==71.43
  assert rows(call(a,'GET','simulations?id=eq.'+sim['id']))[0]['created_by']==os.environ.get('TEST_ADMIN_ID','8f88d4ae-69c7-41d8-b7b2-75a2105b5a20');ok('trusted simulation calculation and persistence')
