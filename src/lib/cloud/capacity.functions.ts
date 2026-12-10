@@ -1,7 +1,7 @@
 import { createServerFn } from '@tanstack/react-start';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
 import type { Json } from '@/integrations/supabase/types';
-import { capacitySimulationSchema } from './contracts';
+import { capacitySimulationSchema, serviceDate } from './contracts';
 import { buildCapacityReport, CapacityInputError, type EngineTable } from '@/lib/operations/capacity';
 import { isTableStatus } from '@/modules/shared/types';
 
@@ -22,24 +22,29 @@ export const runCapacitySimulation = createServerFn({ method: 'POST' }).middlewa
  const client = context.supabase; const rid = data.restaurantId;
  const { data: allowed, error: accessError } = await client.rpc('restaurant_access', { rid, writing: true });
  if (accessError || !allowed) throw new Error('Você não tem permissão para simular neste restaurante.');
+ const { data: restaurant, error: restaurantError } = await client.from('restaurants').select('timezone').eq('id', rid).single();
+ if (restaurantError || !restaurant) throw new Error('Restaurante indisponível.');
+ const observedAt = new Date();
+ const today = serviceDate(observedAt.toISOString(), restaurant.timezone);
  const [tables, queue] = await Promise.all([
   readPages((from, to) => client.from('tables').select('capacity,status,occupied_at').eq('restaurant_id', rid).order('id').range(from, to)),
   readPages((from, to) => client.from('queue').select('party_size,arrival_time').eq('restaurant_id', rid).in('status', ['aguardando', 'chamado']).order('arrival_time').order('id').range(from, to)),
  ]);
- const now = Date.now();
+ const now = observedAt.getTime();
  const engineTables: EngineTable[] = tables.map(t => {
   if (!isTableStatus(t.status)) throw new Error('Status de mesa inválido');
   const minutes = t.status === 'ocupada' && t.occupied_at ? (now - Date.parse(t.occupied_at)) / 60000 : null;
   return { capacity: t.capacity, status: t.status, occupiedMinutes: minutes === null || minutes < 0 || minutes > 1440 ? null : minutes };
  });
  let report;
- try { report = buildCapacityReport(data, engineTables, queue.map(q => q.party_size)); }
+ const currentQueue = queue.filter(q => serviceDate(q.arrival_time, restaurant.timezone) === today);
+ try { report = buildCapacityReport(data, engineTables, currentQueue.map(q => q.party_size)); }
  catch (error) { if (error instanceof CapacityInputError) throw new Error(error.message); throw error; }
  const { restaurantId: _ignored, ...parameters } = data;
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
  const { data: row, error } = await supabaseAdmin.from('simulations').insert({
   restaurant_id: rid, created_by: context.userId,
-  input_parameters: { model_version: report.model_version, ...parameters, stay_minutes_source: 'premissa_de_demonstracao', observed_at: new Date(now).toISOString(), tables: engineTables, groups_ahead: queue.map(q => q.party_size) } as unknown as NonNullable<Json>,
+  input_parameters: { model_version: report.model_version, ...parameters, stay_minutes_source: 'premissa_de_demonstracao', observed_at: observedAt.toISOString(), tables: engineTables, groups_ahead: currentQueue.map(q => q.party_size) } as unknown as NonNullable<Json>,
   calculated_results: JSON.parse(JSON.stringify(report)) as NonNullable<Json>,
  }).select('id').single();
  if (error) throw new Error('Não foi possível salvar a simulação.');

@@ -3,6 +3,7 @@ import { mutationSchema,reservationInstant,restaurantCreationSchema } from '@/li
 import { demoState } from '@/modules/shared/demo-data';
 import { computeDashboardMetrics } from '@/lib/operations/metrics';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
+import { partitionQueueByServiceDay, queueWaitMinutes } from '@/lib/operations/queue';
 const restaurantId='11111111-1111-4111-8111-111111111111';
 describe('persistent operation constraints',()=>{
  it('keeps all 20 table numbers',()=>expect(demoState.tables.map(t=>t.number)).toEqual(Array.from({length:20},(_,i)=>i+1)));
@@ -17,6 +18,17 @@ describe('persistent operation constraints',()=>{
  it('limits capacity to 20',()=>expect(mutationSchema.safeParse({kind:'addTable',restaurantId,number:1,capacity:21,area:'Salão'}).success).toBe(false));
  it('uses restaurant timezone for reservation dates',()=>expect(reservationInstant('21:30','America/Sao_Paulo',new Date('2026-12-09T12:00:00Z'))).toBe('2026-12-10T00:30:00.000Z'));
  it('uses persisted elapsed time across midnight',()=>expect(computeDashboardMetrics({...demoState,queue:[{id:'q',guestName:'Teste',partySize:2,status:'aguardando',joinedAt:'23:50',closedAt:null,waitMinutes:25}],now:'00:15'}).averageWaitMinutes).toBe(25));
+ it('keeps only local service-day queue entries active and leaves previous-day pending entries in history',()=>{
+  const now=new Date('2026-12-10T02:00:00.000Z');
+  const result=partitionQueueByServiceDay([
+   {id:'today',arrival_time:'2026-12-10T01:00:00.000Z',status:'aguardando',closed_at:null},
+   {id:'previous',arrival_time:'2026-12-09T01:00:00.000Z',status:'aguardando',closed_at:null},
+  ],'America/Sao_Paulo',now);
+  expect(result.currentDay.map(row=>row.id)).toEqual(['today']);
+  expect(result.history.map(row=>row.id)).toEqual(['previous']);
+  expect(queueWaitMinutes(result.history[0]!,now,true)).toBeNull();
+  expect(queueWaitMinutes(result.currentDay[0]!,now,false)).toBe(60);
+ });
  it('allows only the configured platform administrator email',()=>{
   expect(isPlatformAdminEmail('avelinocostabreno@gmail.com')).toBe(true);
   expect(isPlatformAdminEmail('AVELINOCOSTABRENO@GMAIL.COM')).toBe(true);

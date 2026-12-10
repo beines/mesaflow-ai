@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { availabilityProjection, buildCapacityReport, CapacityInputError, estimateWait, interpret, occupancyRate, operationalCapacity, simulateScenario, theoreticalCapacity, type EngineTable } from "@/lib/operations/capacity";
+import { availabilityProjection, buildCapacityReport, CAPACITY_MODEL_VERSION, CapacityInputError, estimateWait, interpret, occupancyRate, operationalCapacity, simulateScenario, theoreticalCapacity, type EngineTable } from "@/lib/operations/capacity";
 
 const free = (capacity: number): EngineTable => ({ capacity, status: "disponivel", occupiedMinutes: null });
 const busy = (capacity: number, minutes: number | null): EngineTable => ({ capacity, status: "ocupada", occupiedMinutes: minutes });
@@ -24,6 +24,19 @@ describe("capacity engine", () => {
     expect(r.excessPerHour).toBe(5);
     expect(r.groupsServedPerHour).toBe(20);
     expect(r.status).toBe("demanda_superior");
+  });
+  it("reports v3 occupancy from groups served, without changing utilization", () => {
+    const r = simulateScenario({
+      totalTables: 20,
+      usableTables: 20,
+      demandPerHour: 25,
+      stayMinutes: 60,
+      cleaningMinutes: 10,
+    });
+    expect(CAPACITY_MODEL_VERSION).toBe("capacity-v3");
+    expect(r.groupsServedPerHour).toBeCloseTo(17.14, 2);
+    expect(r.projectedOccupancyPercent).toBe(85.7);
+    expect(r.utilizationPercent).toBe(145.8);
   });
   it("classifies capacity bands", () => {
     expect(interpret(0.5)).toBe("suficiente");
@@ -52,6 +65,7 @@ describe("capacity engine", () => {
   it("builds the four scenarios", () => {
     const tables = Array.from({ length: 20 }, () => free(4));
     const report = buildCapacityReport({ demandPerHour: 15, stayMinutes: 75, cleaningMinutes: 0, partySize: 2, demandIncreasePercent: 20, addedTables: 5, stayReductionMinutes: 15 }, tables, []);
+    expect(report.model_version).toBe("capacity-v3");
     expect(report.scenarios.map((s) => s.operationalCapacity)).toEqual([16, 16, 20, 20]);
     expect(report.scenarios.map((s) => s.demandPerHour)).toEqual([15, 18, 15, 15]);
     expect(report.scenarios[1]?.excessPerHour).toBe(2);

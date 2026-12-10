@@ -1,4 +1,7 @@
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import {
   ArrowRight,
   CalendarCheck,
@@ -9,21 +12,49 @@ import {
   Users,
   UtensilsCrossed,
 } from "lucide-react";
+import { toast } from "sonner";
 
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Panel } from "@/components/panel";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { restoreDemoScenario } from "@/lib/cloud/operations.functions";
 import { computeDashboardMetrics, countByStatus, toPercent } from "@/lib/operations/metrics";
 import { minutesSince, toMinutes } from "@/lib/operations/time";
 import { RESERVATION_STATUS_LABEL } from "@/modules/shared/labels";
 import { useRestaurant } from "@/modules/shared/restaurant-provider";
+import { DEMO_CLEANING_MINUTES, DEMO_RESTAURANT_ID } from "@/modules/shared/demo-scenario";
 
 import { OccupancyChart } from "./occupancy-chart";
 import { StatusBreakdown } from "./status-breakdown";
 
 export function DashboardPage() {
-  const { state } = useRestaurant();
+  const { state, snapshot, canWrite } = useRestaurant();
+  const queryClient = useQueryClient();
+  const restore = useServerFn(restoreDemoScenario);
+  const [restoreDialogOpen, setRestoreDialogOpen] = useState(false);
+  const restoreMutation = useMutation({
+    mutationFn: () => restore({ data: {} }),
+    onSuccess: async ({ cleaningMinutes }) => {
+      toast.success(
+        `Cenário restaurado. Use limpeza de ${cleaningMinutes} min para estimar a liberação no simulador.`,
+      );
+      setRestoreDialogOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["operations"] });
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível restaurar a demonstração."),
+  });
   const metrics = computeDashboardMetrics(state);
   const occupancy = toPercent(metrics.occupancyRate);
   const counts = countByStatus(state.tables);
@@ -33,6 +64,12 @@ export function DashboardPage() {
     .filter((r) => r.status === "confirmada" || r.status === "pendente")
     .sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   const waiting = state.queue.filter((entry) => entry.status === "aguardando");
+  const isDemoRestaurant = snapshot.restaurant?.id === DEMO_RESTAURANT_ID;
+  const lastRestoredAt = snapshot.demoRestoredAt
+    ? new Date(snapshot.demoRestoredAt).toLocaleString("pt-BR", {
+        timeZone: snapshot.restaurant?.timezone,
+      })
+    : null;
 
   return (
     <div className="flex flex-col gap-6">
@@ -41,14 +78,64 @@ export function DashboardPage() {
         title="Visão da operação"
         description={`Situação do salão às ${state.now}, dados do restaurante no Lovable Cloud.`}
         actions={
-          <Button asChild variant="outline">
-            <Link to="/mesas" search={(prev) => ({ restaurant: prev.restaurant })}>
-              Gerenciar mesas
-              <ArrowRight aria-hidden="true" />
-            </Link>
-          </Button>
+          <>
+            <Button asChild variant="outline">
+              <Link to="/mesas" search={(prev) => ({ restaurant: prev.restaurant })}>
+                Gerenciar mesas
+                <ArrowRight aria-hidden="true" />
+              </Link>
+            </Button>
+            {isDemoRestaurant && canWrite ? (
+              <AlertDialog open={restoreDialogOpen} onOpenChange={setRestoreDialogOpen}>
+                <AlertDialogTrigger asChild>
+                  <Button variant="secondary">Restaurar demonstração</Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>Restaurar demonstração?</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      Somente mesas, reservas e fila do Restaurante Modelo serão substituídas.
+                      Simulações salvas, histórico imutável, usuários, permissões e os demais
+                      restaurantes serão preservados. O esquema atual não aceita o estado
+                      “bloqueada”; a 21ª mesa será representada como reservada.
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel disabled={restoreMutation.isPending}>
+                      Cancelar
+                    </AlertDialogCancel>
+                    <AlertDialogAction
+                      disabled={restoreMutation.isPending}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        restoreMutation.mutate();
+                      }}
+                    >
+                      {restoreMutation.isPending ? "Restaurando…" : "Confirmar restauração"}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            ) : null}
+          </>
         }
       />
+
+      {isDemoRestaurant ? (
+        <section className="flex flex-col gap-2 rounded-xl border border-dashed p-4 text-sm sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="font-medium">Cenário de demonstração</h2>
+            <p className="text-muted-foreground">
+              Última restauração: {lastRestoredAt ?? "ainda não registrada"}.
+            </p>
+          </div>
+          <p className="max-w-2xl text-xs text-muted-foreground">
+            A base de dados atual não possui estado de mesa bloqueada nem horário individual de
+            liberação da limpeza. Use {DEMO_CLEANING_MINUTES} min no simulador para estimar a mesa
+            em limpeza.
+          </p>
+        </section>
+      ) : null}
 
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <div className="col-span-2 rounded-xl bg-sidebar p-5 text-sidebar-foreground shadow-xs">
@@ -71,8 +158,8 @@ export function DashboardPage() {
             <div className="h-full rounded-full bg-primary" style={{ width: `${occupancy}%` }} />
           </div>
           <p className="mt-3 text-xs text-sidebar-foreground/60">
-            {metrics.occupiedTables} de {metrics.totalTables} mesas ocupadas · {metrics.seatedGuests}{" "}
-            de {metrics.totalSeats} lugares
+            {metrics.occupiedTables} de {metrics.totalTables} mesas ocupadas ·{" "}
+            {metrics.seatedGuests} de {metrics.totalSeats} lugares
           </p>
         </div>
 
@@ -133,7 +220,11 @@ export function DashboardPage() {
           title="Próximas reservas"
           description="Confirmadas e pendentes para hoje."
           action={
-            <Link to="/reservas" search={(prev) => ({ restaurant: prev.restaurant })} className="text-sm font-medium text-primary hover:underline">
+            <Link
+              to="/reservas"
+              search={(prev) => ({ restaurant: prev.restaurant })}
+              className="text-sm font-medium text-primary hover:underline"
+            >
               Ver reservas
             </Link>
           }
@@ -148,7 +239,9 @@ export function DashboardPage() {
                   {reservation.time}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium">{reservation.guestName}</span>
+                  <span className="block truncate text-sm font-medium">
+                    {reservation.guestName}
+                  </span>
                   <span className="block truncate text-xs text-muted-foreground">
                     {reservation.partySize} pessoas ·{" "}
                     {reservation.tableNumber ? `Mesa ${reservation.tableNumber}` : "Mesa a definir"}

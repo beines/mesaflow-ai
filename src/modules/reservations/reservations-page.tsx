@@ -24,13 +24,16 @@ import { ReservationsTable } from "./reservations-table";
 import type { ReservationsTab } from "./tabs";
 
 export function ReservationsPage({ tab }: { tab: ReservationsTab }) {
-  const { state, setReservationStatus, setQueueStatus } = useRestaurant();
+  const { state, snapshot, setReservationStatus, setQueueStatus } = useRestaurant();
 
   const byTime = [...state.reservations].sort((a, b) => toMinutes(a.time) - toMinutes(b.time));
   const openReservations = byTime.filter((r) => isOpenReservation(r.status));
   const closedReservations = byTime.filter((r) => !isOpenReservation(r.status));
   const openQueue = state.queue.filter((entry) => isOpenQueueEntry(entry.status));
-  const closedQueue = state.queue.filter((entry) => !isOpenQueueEntry(entry.status));
+  const closedQueue = [
+    ...state.queue.filter((entry) => !isOpenQueueEntry(entry.status)),
+    ...snapshot.queueHistory,
+  ];
 
   async function changeReservation(reservation: Reservation, status: ReservationStatus) {
     if (!(await setReservationStatus(reservation.id, status))) return;
@@ -67,7 +70,10 @@ export function ReservationsPage({ tab }: { tab: ReservationsTab }) {
           <Link
             key={item.id}
             to="/reservas"
-            search={(prev) => ({ restaurant: prev.restaurant, ...(item.id === "reservas" ? {} : { aba: item.id }) })}
+            search={(prev) => ({
+              restaurant: prev.restaurant,
+              ...(item.id === "reservas" ? {} : { aba: item.id }),
+            })}
             className={cn(chip, tab === item.id ? chipActive : chipIdle)}
           >
             {item.label}

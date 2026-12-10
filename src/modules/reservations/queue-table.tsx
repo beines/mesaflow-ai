@@ -55,29 +55,49 @@ export function QueueTable({
             <TableRow key={entry.id}>
               <TableCell className="font-medium">{entry.guestName}</TableCell>
               <TableCell className="tabular-nums">{entry.partySize}</TableCell>
-              <TableCell className="tabular-nums">{entry.joinedAt}</TableCell>
               <TableCell className="tabular-nums">
-                {Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, entry.closedAt ?? now))} min
+                {entry.joinedAt}
+                {entry.historicalDate ? (
+                  <span className="block text-xs text-muted-foreground">
+                    {entry.historicalDate}
+                  </span>
+                ) : null}
+              </TableCell>
+              <TableCell className="tabular-nums">
+                {entry.waitMinutes === null
+                  ? "—"
+                  : `${Math.round(entry.waitMinutes ?? minutesSince(entry.joinedAt, entry.closedAt ?? now))} min`}
               </TableCell>
               <TableCell>
-                <Select
-                  value={entry.status}
-                  onValueChange={(value) => {
-                    if (isQueueStatus(value)) onStatusChange(entry, value);
-                  }}
-                >
-                  <SelectTrigger className="w-44" aria-label={`Status de ${entry.guestName} na fila`}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {QUEUE_STATUSES.map((status) => (
-                      <SelectItem key={status} value={status}>
-                        {QUEUE_STATUS_LABEL[status]}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <RecordActions entity="queue" id={entry.id}/>
+                {entry.previousDayOpen ? (
+                  <span className="text-sm text-muted-foreground">
+                    {QUEUE_STATUS_LABEL[entry.status]} · dia anterior
+                  </span>
+                ) : (
+                  <>
+                    <Select
+                      value={entry.status}
+                      onValueChange={(value) => {
+                        if (isQueueStatus(value)) onStatusChange(entry, value);
+                      }}
+                    >
+                      <SelectTrigger
+                        className="w-44"
+                        aria-label={`Status de ${entry.guestName} na fila`}
+                      >
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {QUEUE_STATUSES.map((status) => (
+                          <SelectItem key={status} value={status}>
+                            {QUEUE_STATUS_LABEL[status]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <RecordActions entity="queue" id={entry.id} />
+                  </>
+                )}
               </TableCell>
             </TableRow>
           ))}

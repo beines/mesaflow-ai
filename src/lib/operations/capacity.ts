@@ -2,7 +2,7 @@
 // derived only from the structured inputs and the assumptions listed with it.
 import type { TableStatus } from "@/modules/shared/types";
 
-export const CAPACITY_MODEL_VERSION = "capacity-v2";
+export const CAPACITY_MODEL_VERSION = "capacity-v3";
 export const NEAR_LIMIT_UTILIZATION = 0.8;
 export const DEFAULT_HORIZONS = [30, 60, 120] as const;
 export const NO_RELIABLE_ESTIMATE = "Sem estimativa confiável";
@@ -125,6 +125,7 @@ export function simulateScenario(input: { totalTables: number; usableTables: num
   const operational = operationalCapacity(input).groupsPerHour;
   const utilization = operational === 0 ? (input.demandPerHour === 0 ? 0 : Infinity) : input.demandPerHour / operational;
   const balance = operational - input.demandPerHour;
+  const groupsServed = Math.min(input.demandPerHour, operational);
   return {
     demandPerHour: round(input.demandPerHour),
     projectedTables: input.totalTables,
@@ -132,10 +133,10 @@ export function simulateScenario(input: { totalTables: number; usableTables: num
     theoreticalCapacity: round(theoretical),
     operationalCapacity: round(operational),
     utilizationPercent: Number.isFinite(utilization) ? round(utilization * 100, 1) : null,
-    projectedOccupancyPercent: round(Math.min(1, input.demandPerHour * input.stayMinutes / (input.totalTables * 60)) * 100, 1),
+    projectedOccupancyPercent: round(Math.min(1, groupsServed * input.stayMinutes / (input.totalTables * 60)) * 100, 1),
     slackPerHour: round(Math.max(balance, 0)),
     excessPerHour: round(Math.max(-balance, 0)),
-    groupsServedPerHour: round(Math.min(input.demandPerHour, operational)),
+    groupsServedPerHour: round(groupsServed),
     status: interpret(utilization),
   };
 }
