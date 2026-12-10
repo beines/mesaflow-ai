@@ -118,7 +118,7 @@ export function interpret(utilization: number): CapacityStatus {
 
 /** 5. One scenario of demand and stay time. Utilization is never capped at 100%. */
 export function simulateScenario(input: { totalTables: number; usableTables: number; demandPerHour: number; stayMinutes: number; cleaningMinutes: number }) {
-  finite(input.demandPerHour, "Demanda de grupos por hora", 0, 500);
+  finite(input.demandPerHour, "Demanda de grupos por hora", 0, 2000);
   check(input.usableTables <= input.totalTables, "Mesas utilizáveis não podem exceder o total.");
   check(input.totalTables > 0, "Cadastre ao menos uma mesa.");
   const theoretical = theoreticalCapacity({ tables: input.totalTables, stayMinutes: input.stayMinutes }).groupsPerHour;
