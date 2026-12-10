@@ -30,12 +30,6 @@ jobs:
       - name: Run tests
         run: bun run test
 
-      - name: Build Cloudflare Worker
-        run: bun run build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-
       - name: Validate deployment configuration
         run: |
           test -n "$SUPABASE_URL" || { echo "::error::Set the SUPABASE_URL Actions variable."; exit 1; }
@@ -50,6 +44,50 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
 
+      - name: Build Cloudflare Worker
+        run: bun run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
+      - name: Validate generated Worker package
+        run: |
+          node --input-type=module <<'NODE'
+          import { existsSync, readFileSync, readdirSync } from 'node:fs';
+          import { resolve } from 'node:path';
+
+          const output = '.output/server';
+          const config = JSON.parse(readFileSync(`${output}/wrangler.json`, 'utf8'));
+          const main = resolve(output, config.main);
+          const assets = resolve(output, config.assets.directory);
+          const valid =
+            existsSync(main) &&
+            existsSync(assets) &&
+            readdirSync(assets).length > 0 &&
+            config.compatibility_flags?.includes('nodejs_compat');
+
+          if (!valid) {
+            console.error('Nitro Worker entry, static assets, or nodejs_compat configuration is missing.');
+            process.exit(1);
+          }
+          console.log(`Validated ${config.name}: Worker entry and ${readdirSync(assets).length} asset entries found.`);
+          NODE
+
+      - name: Validate Worker package with Wrangler
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          wranglerVersion: "4"
+          workingDirectory: .output/server
+          command: deploy --dry-run
+          vars: |
+            SUPABASE_URL
+            SUPABASE_PUBLISHABLE_KEY
+        env:
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+
       - name: Deploy Worker
         uses: cloudflare/wrangler-action@v4
         with:
@@ -62,8 +100,6 @@ jobs:
             SUPABASE_PUBLISHABLE_KEY
           secrets: |
             SUPABASE_SERVICE_ROLE_KEY
-          preCommands: |
-            wrangler deploy --var "SUPABASE_URL:$SUPABASE_URL" --var "SUPABASE_PUBLISHABLE_KEY:$SUPABASE_PUBLISHABLE_KEY"
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
