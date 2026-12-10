@@ -34,4 +34,5 @@ use the editor.
 - Keep feature screens in their source modules and expose them through the existing file-based routes; this preserves the repository's shared UI and navigation contracts.
 - Read and mutate operational data through authenticated server functions and the shared query-backed provider; database membership RLS isolates every restaurant and no local demo fallback is allowed.
 - Keep the operational pages under the client-only authenticated layout and public account recovery outside it; sessions must be validated before protected data loads.
-- Preserve operational history with append-only database triggers and restrictive foreign keys; simulation results are computed through a validated authenticated database function.
+- Preserve operational history with append-only database triggers and restrictive foreign keys; legacy simulation records remain unchanged.
+- Compute versioned capacity reports in a pure TypeScript engine called only by an authenticated server function; authorize restaurant writing before privileged insertion so clients cannot submit fabricated results.
