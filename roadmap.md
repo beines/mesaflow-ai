@@ -15,3 +15,8 @@
 - [x] Verificar persistência e isolamento entre contas/restaurantes com contas temporárias.
 - [ ] Vincular a conta responsável ao restaurante inicial — aguarda e-mail e conta criada/confirmada.
 - [ ] Confirmar login real e recuperação por e-mail — aguarda interação do usuário com os links e provedores.
+
+# Motor de capacidade v2
+- [ ] Concluir motor TypeScript com validação, premissas, espera por compatibilidade e projeções.
+- [ ] Conectar comparação de cenários ao cálculo autenticado e preservar histórico v1.
+- [ ] Validar fórmulas e fluxo de gravação/releitura; não alterar mesas ou demais telas.
