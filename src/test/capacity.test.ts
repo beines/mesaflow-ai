@@ -20,6 +20,7 @@ describe("capacity engine", () => {
   it("utilization is not capped and excess is shown in groups/hour", () => {
     const r = simulateScenario({ totalTables: 20, usableTables: 20, demandPerHour: 25, stayMinutes: 60, cleaningMinutes: 0 });
     expect(r.utilizationPercent).toBe(125);
+    expect(r.projectedOccupancyPercent).toBe(100);
     expect(r.excessPerHour).toBe(5);
     expect(r.groupsServedPerHour).toBe(20);
     expect(r.status).toBe("demanda_superior");
@@ -55,5 +56,23 @@ describe("capacity engine", () => {
     expect(report.scenarios.map((s) => s.demandPerHour)).toEqual([15, 18, 15, 15]);
     expect(report.scenarios[1]?.excessPerHour).toBe(2);
     expect(() => buildCapacityReport({ demandPerHour: 15, stayMinutes: 20, cleaningMinutes: 0, partySize: 2, demandIncreasePercent: 0, addedTables: 0, stayReductionMinutes: 10 }, tables, [])).toThrow(CapacityInputError);
+  });
+  it("rejects invalid numeric inputs and fractional group sizes", () => {
+    expect(() => theoreticalCapacity({ tables: 1, stayMinutes: NaN })).toThrow(CapacityInputError);
+    expect(() => occupancyRate({ occupied: 1.5, total: 2 })).toThrow(CapacityInputError);
+    expect(() => estimateWait({ tables: [free(4)], groupsAhead: [], partySize: 1.5, stayMinutes: 75, cleaningMinutes: 10 })).toThrow(CapacityInputError);
+  });
+  it("does not seat a later group before the group ahead in strict FIFO", () => {
+    expect(estimateWait({ tables: [free(2), busy(6, 45)], groupsAhead: [5], partySize: 2, stayMinutes: 75, cleaningMinutes: 10 }).minutes).toBe(40);
+  });
+  it("shows no reliable estimate beyond the 120 minute horizon", () => {
+    const r = estimateWait({ tables: [busy(4, 0)], groupsAhead: [], partySize: 4, stayMinutes: 150, cleaningMinutes: 10 });
+    expect(r.minutes).toBeNull();
+    expect(r.reason).toBe("Sem estimativa confiável");
+  });
+  it("distinguishes physical occupancy and utilization", () => {
+    const r = simulateScenario({ totalTables: 20, usableTables: 18, demandPerHour: 10, stayMinutes: 60, cleaningMinutes: 0 });
+    expect(r.projectedOccupancyPercent).toBe(50);
+    expect(r.utilizationPercent).toBe(55.6);
   });
 });

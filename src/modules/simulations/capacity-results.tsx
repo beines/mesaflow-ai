@@ -28,6 +28,7 @@ export function CapacityResults({ value }: { value: Json }) {
           ['Capacidade teórica (grupos/h)', 'theoreticalCapacity'],
           ['Capacidade operacional estimada (grupos/h)', 'operationalCapacity'],
           ['Utilização projetada da capacidade (%)', 'utilizationPercent'],
+          ['Ocupação física projetada (%)', 'projectedOccupancyPercent'],
           ['Folga (grupos/h)', 'slackPerHour'],
           ['Excesso de demanda (grupos/h)', 'excessPerHour'],
           ['Grupos potencialmente atendidos/h', 'groupsServedPerHour'],
@@ -39,7 +40,7 @@ export function CapacityResults({ value }: { value: Json }) {
         </tbody>
       </table>
     </div>
-    <p className="text-xs text-muted-foreground">Espera considera apenas a fila observada e as liberações previstas, não o excesso de demanda. A maior demanda não altera essa fila instantânea. Mesas adicionais sem tamanho e horário definidos não têm espera estimada. Utilização não é ocupação física e pode superar 100%.</p>
+    <p className="text-xs text-muted-foreground">Espera considera apenas a fila observada e as liberações previstas, não o excesso de demanda. A maior demanda não altera essa fila instantânea. Mesas adicionais sem tamanho e horário definidos não têm espera estimada. Utilização pode superar 100%; ocupação física projetada é demanda × permanência ÷ (mesas × 60), limitada explicitamente a 100%. O excedente aparece em grupos/h.</p>
     <div><h3 className="font-medium">Liberações previstas · cenário atual</h3><div className="mt-3 grid grid-cols-3 gap-3">{list(availability['horizons']).map((h, i) => <div key={i} className="border-l-2 pl-3"><p className="text-sm text-muted-foreground">Em {field(h, 'minutes')} min</p><p className="font-display text-xl font-semibold">{field(h, 'tables')} mesas</p><p className="text-xs text-muted-foreground">{field(h, 'seats')} lugares</p></div>)}</div><p className="mt-3 text-xs text-muted-foreground">Sem descontar novas chegadas ou reocupação pela fila. {String(availability['tablesWithoutEstimate'] ?? 0)} mesas bloqueadas ou sem liberação estimável.</p></div>
     <details className="border-t pt-3"><summary className="cursor-pointer text-sm font-medium">Premissas e limitações do resultado</summary><ul className="mt-3 list-disc space-y-2 pl-5 text-sm text-muted-foreground">{[...list(report['assumptions']), ...list(availability['assumptions']), ...list(report['limitations'])].map((text, i) => <li key={i}>{typeof text === 'string' ? text : ''}</li>)}</ul></details>
   </div>;

@@ -15,6 +15,10 @@ function check(condition: boolean, message: string): void {
 function finite(value: number, name: string, min: number, max: number): void {
   check(Number.isFinite(value) && value >= min && value <= max, `${name} deve estar entre ${min} e ${max}.`);
 }
+function integer(value: number, name: string, min: number, max: number): void {
+  finite(value, name, min, max);
+  check(Number.isInteger(value), `${name} deve ser inteiro.`);
+}
 const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
 
 export interface EngineTable {
@@ -26,21 +30,21 @@ export interface EngineTable {
 
 /** 1. Occupied tables over total tables. */
 export function occupancyRate(input: { occupied: number; total: number }) {
-  finite(input.total, "Total de mesas", 0, 10000);
-  finite(input.occupied, "Mesas ocupadas", 0, input.total);
+  integer(input.total, "Total de mesas", 0, 10000);
+  integer(input.occupied, "Mesas ocupadas", 0, input.total);
   return { rate: input.total === 0 ? 0 : input.occupied / input.total, assumptions: ["Ocupação = mesas ocupadas ÷ total de mesas; não considera lugares vazios dentro da mesa."] };
 }
 
 /** 2a. Theoretical capacity: every table turns continuously, with no cleaning or blocking. */
 export function theoreticalCapacity(input: { tables: number; stayMinutes: number }) {
-  finite(input.tables, "Quantidade de mesas", 0, 10000);
+  integer(input.tables, "Quantidade de mesas", 0, 10000);
   finite(input.stayMinutes, "Tempo médio de permanência", 15, 480);
   return { groupsPerHour: (input.tables * 60) / input.stayMinutes, turnsPerTablePerHour: 60 / input.stayMinutes, assumptions: ["Capacidade teórica = mesas × 60 ÷ permanência média; um grupo por mesa, giro contínuo, sem limpeza nem bloqueios."] };
 }
 
 /** 2b. Operational capacity: only tables in use for walk-ins, each turn adds the cleaning time. */
 export function operationalCapacity(input: { usableTables: number; stayMinutes: number; cleaningMinutes: number }) {
-  finite(input.usableTables, "Mesas utilizáveis", 0, 10000);
+  integer(input.usableTables, "Mesas utilizáveis", 0, 10000);
   finite(input.stayMinutes, "Tempo médio de permanência", 15, 480);
   finite(input.cleaningMinutes, "Tempo de limpeza", 0, 120);
   return { groupsPerHour: (input.usableTables * 60) / (input.stayMinutes + input.cleaningMinutes), assumptions: ["Capacidade operacional estimada = mesas utilizáveis × 60 ÷ (permanência + limpeza); mesas reservadas ficam fora."] };
@@ -48,7 +52,8 @@ export function operationalCapacity(input: { usableTables: number; stayMinutes: 
 
 function validateTables(tables: EngineTable[]): void {
   for (const t of tables) {
-    finite(t.capacity, "Capacidade da mesa", 1, 20);
+    integer(t.capacity, "Capacidade da mesa", 1, 20);
+    check(["disponivel", "ocupada", "reservada", "limpeza"].includes(t.status), "Status de mesa inválido.");
     if (t.occupiedMinutes !== null) finite(t.occupiedMinutes, "Minutos ocupada", 0, 1440);
   }
 }
@@ -84,20 +89,23 @@ export function availabilityProjection(input: { tables: EngineTable[]; stayMinut
 export function estimateWait(input: { tables: EngineTable[]; groupsAhead: number[]; partySize: number; stayMinutes: number; cleaningMinutes: number; horizonMinutes?: number }) {
   finite(input.stayMinutes, "Tempo médio de permanência", 15, 480);
   finite(input.cleaningMinutes, "Tempo de limpeza", 0, 120);
-  finite(input.partySize, "Tamanho do grupo", 1, 20);
-  input.groupsAhead.forEach((g) => finite(g, "Tamanho dos grupos na fila", 1, 20));
+  integer(input.partySize, "Tamanho do grupo", 1, 20);
+  input.groupsAhead.forEach((g) => integer(g, "Tamanho dos grupos na fila", 1, 20));
   validateTables(input.tables);
   const horizon = input.horizonMinutes ?? 120;
   finite(horizon, "Horizonte", 1, 720);
   const slots = input.tables.flatMap((t) => { const r = releaseIn(t, input.stayMinutes, input.cleaningMinutes); return r === null ? [] : [{ capacity: t.capacity, freeAt: r }]; });
   const assumptions = ["Fila atendida por ordem de chegada; cada grupo ocupa a primeira mesa compatível (capacidade ≥ grupo) a liberar.", "Não junta mesas nem considera reservas futuras ou desistências."];
   let minutes: number | null = null;
+  let previousSeating = 0;
   for (const size of [...input.groupsAhead, input.partySize]) {
     let best: { capacity: number; freeAt: number } | undefined;
     for (const slot of slots) if (slot.capacity >= size && (!best || slot.freeAt < best.freeAt || (slot.freeAt === best.freeAt && slot.capacity < best.capacity))) best = slot;
     if (!best || best.freeAt > horizon) return { minutes: null, reason: NO_RELIABLE_ESTIMATE, assumptions };
-    minutes = best.freeAt;
-    best.freeAt += input.stayMinutes + input.cleaningMinutes;
+    minutes = Math.max(best.freeAt, previousSeating);
+    if (minutes > horizon) return { minutes: null, reason: NO_RELIABLE_ESTIMATE, assumptions };
+    previousSeating = minutes;
+    best.freeAt = minutes + input.stayMinutes + input.cleaningMinutes;
   }
   return { minutes, reason: null, assumptions };
 }
@@ -124,6 +132,7 @@ export function simulateScenario(input: { totalTables: number; usableTables: num
     theoreticalCapacity: round(theoretical),
     operationalCapacity: round(operational),
     utilizationPercent: Number.isFinite(utilization) ? round(utilization * 100, 1) : null,
+    projectedOccupancyPercent: round(Math.min(1, input.demandPerHour * input.stayMinutes / (input.totalTables * 60)) * 100, 1),
     slackPerHour: round(Math.max(balance, 0)),
     excessPerHour: round(Math.max(-balance, 0)),
     groupsServedPerHour: round(Math.min(input.demandPerHour, operational)),
@@ -152,7 +161,7 @@ export interface CapacityParameters {
 /** Current scenario plus three alternatives, each changing a single lever. */
 export function buildCapacityReport(params: CapacityParameters, tables: EngineTable[], groupsAhead: number[]) {
   finite(params.demandIncreasePercent, "Aumento de demanda", 0, 300);
-  finite(params.addedTables, "Mesas adicionais", 0, 100);
+  integer(params.addedTables, "Mesas adicionais", 0, 100);
   finite(params.stayReductionMinutes, "Redução da permanência", 0, 465);
   check(params.stayMinutes - params.stayReductionMinutes >= 15, "A permanência reduzida deve ser de pelo menos 15 min.");
   const total = tables.length;
