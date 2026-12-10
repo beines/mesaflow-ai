@@ -1,7 +1,17 @@
+import { useEffect, useState } from "react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { Bot, CalendarClock, LayoutDashboard, SlidersHorizontal, Utensils } from "lucide-react";
+import {
+  Bot,
+  CalendarClock,
+  LayoutDashboard,
+  Shield,
+  SlidersHorizontal,
+  Utensils,
+} from "lucide-react";
 
 import { BrandMark } from "@/components/brand-mark";
+import { supabase } from "@/integrations/supabase/client";
+import { isPlatformAdminEmail } from "@/lib/platform-admin";
 import {
   Sidebar,
   SidebarContent,
@@ -31,6 +41,23 @@ const upcoming = [
 export function AppSidebar() {
   const pathname = useRouterState({ select: (router) => router.location.pathname });
   const { setOpenMobile } = useSidebar();
+  const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void supabase.auth.getUser().then(({ data }) => {
+      if (active) setIsPlatformAdmin(isPlatformAdminEmail(data.user?.email));
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsPlatformAdmin(isPlatformAdminEmail(session?.user.email));
+    });
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <Sidebar collapsible="icon">
@@ -64,6 +91,21 @@ export function AppSidebar() {
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               ))}
+              {isPlatformAdmin ? (
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={pathname === "/admin"}
+                    tooltip="Gerenciar acessos"
+                    className="data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground"
+                  >
+                    <Link to="/admin" onClick={() => setOpenMobile(false)}>
+                      <Shield aria-hidden="true" />
+                      <span>Gerenciar acessos</span>
+                    </Link>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+              ) : null}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>

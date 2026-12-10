@@ -2,6 +2,7 @@ import { describe,expect,it } from 'vitest';
 import { mutationSchema,reservationInstant } from '@/lib/cloud/contracts';
 import { demoState } from '@/modules/shared/demo-data';
 import { computeDashboardMetrics } from '@/lib/operations/metrics';
+import { isPlatformAdminEmail } from '@/lib/platform-admin';
 const restaurantId='11111111-1111-4111-8111-111111111111';
 describe('persistent operation constraints',()=>{
  it('keeps all 20 table numbers',()=>expect(demoState.tables.map(t=>t.number)).toEqual(Array.from({length:20},(_,i)=>i+1)));
@@ -16,4 +17,10 @@ describe('persistent operation constraints',()=>{
  it('limits capacity to 20',()=>expect(mutationSchema.safeParse({kind:'addTable',restaurantId,number:1,capacity:21,area:'Salão'}).success).toBe(false));
  it('uses restaurant timezone for reservation dates',()=>expect(reservationInstant('21:30','America/Sao_Paulo',new Date('2026-12-09T12:00:00Z'))).toBe('2026-12-10T00:30:00.000Z'));
  it('uses persisted elapsed time across midnight',()=>expect(computeDashboardMetrics({...demoState,queue:[{id:'q',guestName:'Teste',partySize:2,status:'aguardando',joinedAt:'23:50',closedAt:null,waitMinutes:25}],now:'00:15'}).averageWaitMinutes).toBe(25));
+ it('allows only the configured platform administrator email',()=>{
+  expect(isPlatformAdminEmail('avelinocostabreno@gmail.com')).toBe(true);
+  expect(isPlatformAdminEmail('AVELINOCOSTABRENO@GMAIL.COM')).toBe(true);
+  expect(isPlatformAdminEmail('other@example.com')).toBe(false);
+  expect(isPlatformAdminEmail(undefined)).toBe(false);
+ });
 });

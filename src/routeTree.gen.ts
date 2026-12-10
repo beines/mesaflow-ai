@@ -13,6 +13,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedMesasRouteImport } from './routes/_authenticated/mesas'
 import { Route as AuthenticatedReservasRouteImport } from './routes/_authenticated/reservas'
 import { Route as AuthenticatedSimulacoesRouteImport } from './routes/_authenticated/simulacoes'
@@ -36,6 +37,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedMesasRoute = AuthenticatedMesasRouteImport.update({
   id: '/mesas',
   path: '/mesas',
@@ -56,6 +62,7 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/mesas': typeof AuthenticatedMesasRoute
   '/reservas': typeof AuthenticatedReservasRoute
   '/simulacoes': typeof AuthenticatedSimulacoesRoute
@@ -63,6 +70,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/admin': typeof AuthenticatedAdminRoute
   '/mesas': typeof AuthenticatedMesasRoute
   '/reservas': typeof AuthenticatedReservasRoute
   '/simulacoes': typeof AuthenticatedSimulacoesRoute
@@ -73,6 +81,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
   '/_authenticated/mesas': typeof AuthenticatedMesasRoute
   '/_authenticated/reservas': typeof AuthenticatedReservasRoute
   '/_authenticated/simulacoes': typeof AuthenticatedSimulacoesRoute
@@ -81,14 +90,28 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/auth' | '/reset-password' | '/mesas' | '/reservas' | '/simulacoes'
+    | '/'
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/mesas'
+    | '/reservas'
+    | '/simulacoes'
   fileRoutesByTo: FileRoutesByTo
-  to: '/auth' | '/reset-password' | '/mesas' | '/reservas' | '/simulacoes' | '/'
+  to:
+    | '/auth'
+    | '/reset-password'
+    | '/admin'
+    | '/mesas'
+    | '/reservas'
+    | '/simulacoes'
+    | '/'
   id:
     | '__root__'
     | '/_authenticated'
     | '/auth'
     | '/reset-password'
+    | '/_authenticated/admin'
     | '/_authenticated/mesas'
     | '/_authenticated/reservas'
     | '/_authenticated/simulacoes'
@@ -131,6 +154,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/mesas': {
       id: '/_authenticated/mesas'
       path: '/mesas'
@@ -156,6 +186,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
   AuthenticatedMesasRoute: typeof AuthenticatedMesasRoute
   AuthenticatedReservasRoute: typeof AuthenticatedReservasRoute
   AuthenticatedSimulacoesRoute: typeof AuthenticatedSimulacoesRoute
@@ -163,6 +194,7 @@ interface AuthenticatedRouteRouteChildren {
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
   AuthenticatedMesasRoute: AuthenticatedMesasRoute,
   AuthenticatedReservasRoute: AuthenticatedReservasRoute,
   AuthenticatedSimulacoesRoute: AuthenticatedSimulacoesRoute,
