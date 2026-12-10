@@ -73,6 +73,26 @@ jobs:
           console.log(`Validated ${config.name}: Worker entry and ${readdirSync(assets).length} asset entries found.`);
           NODE
 
+      - name: Prepare Worker secret binding
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync } from 'node:fs';
+
+          const value = process.env.SUPABASE_SERVICE_ROLE_KEY;
+          if (!value) {
+            console.error('SUPABASE_SERVICE_ROLE_KEY Actions secret is missing.');
+            process.exit(1);
+          }
+
+          writeFileSync(
+            '.output/server/.worker-secrets.json',
+            JSON.stringify({ SUPABASE_SERVICE_ROLE_KEY: value }),
+            { mode: 0o600 },
+          );
+          NODE
+        env:
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
       - name: Validate Worker package with Wrangler
         uses: cloudflare/wrangler-action@v4
         with:
@@ -80,7 +100,7 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: .output/server
-          command: deploy --dry-run
+          command: deploy --dry-run --secrets-file .worker-secrets.json
           vars: |
             SUPABASE_URL
             SUPABASE_PUBLISHABLE_KEY
@@ -95,12 +115,17 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           wranglerVersion: "4"
           workingDirectory: .output/server
+          command: deploy --secrets-file .worker-secrets.json
           vars: |
             SUPABASE_URL
             SUPABASE_PUBLISHABLE_KEY
-          secrets: |
-            SUPABASE_SERVICE_ROLE_KEY
         env:
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+
+      - name: Remove temporary Worker secret file
+        if: always()
+        run: |
+          if [ -f .output/server/.worker-secrets.json ]; then
+            rm -f .output/server/.worker-secrets.json
+          fi
