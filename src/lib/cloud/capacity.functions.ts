@@ -30,8 +30,8 @@ export const runCapacitySimulation = createServerFn({ method: 'POST' }).middlewa
  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
  const { data: row, error } = await supabaseAdmin.from('simulations').insert({
   restaurant_id: rid, created_by: context.userId,
-  input_parameters: { model_version: report.model_version, ...parameters, stay_minutes_source: 'premissa_de_demonstracao' } as Json,
-  calculated_results: JSON.parse(JSON.stringify(report)) as Json,
+  input_parameters: { model_version: report.model_version, ...parameters, stay_minutes_source: 'premissa_de_demonstracao', observed_at: new Date(now).toISOString(), tables: engineTables, groups_ahead: (queue.data ?? []).map(q => q.party_size) } as unknown as NonNullable<Json>,
+  calculated_results: JSON.parse(JSON.stringify(report)) as NonNullable<Json>,
  }).select('id').single();
  if (error) throw new Error('Não foi possível salvar a simulação.');
  return row;
