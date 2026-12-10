@@ -2,8 +2,10 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { isPlatformAdminEmail } from "@/lib/platform-admin";
+import { restaurantCreationSchema } from "./contracts";
 
 const emptyInput = z.object({});
+const restaurantCreationInput = restaurantCreationSchema;
 const membershipInput = z.object({
   restaurantId: z.uuid(),
   userId: z.uuid(),
@@ -55,6 +57,49 @@ export const getAdminAccess = createServerFn({ method: "POST" })
       memberships: membershipsResult.data,
       users,
     };
+  });
+
+export const createRestaurantWithAccess = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator(restaurantCreationInput)
+  .handler(async ({ data, context }) => {
+    const supabaseAdmin = await requirePlatformAdmin(context.userId);
+    const { data: userResult, error: userError } = await supabaseAdmin.auth.admin.getUserById(
+      data.userId,
+    );
+    if (userError || !userResult.user) throw new Error("A conta selecionada não foi encontrada.");
+
+    const { data: restaurant, error: restaurantError } = await supabaseAdmin
+      .from("restaurants")
+      .insert({ name: data.name })
+      .select("id,name")
+      .single();
+    if (restaurantError || !restaurant) throw new Error("Não foi possível criar o restaurante.");
+
+    const { error: membershipError } = await supabaseAdmin.from("restaurant_memberships").insert({
+      restaurant_id: restaurant.id,
+      user_id: data.userId,
+      role: data.role,
+    });
+    if (membershipError) {
+      const { error: membershipCleanupError } = await supabaseAdmin
+        .from("restaurant_memberships")
+        .delete()
+        .eq("restaurant_id", restaurant.id)
+        .eq("user_id", data.userId);
+      const { error: restaurantCleanupError } = await supabaseAdmin
+        .from("restaurants")
+        .delete()
+        .eq("id", restaurant.id);
+      if (membershipCleanupError || restaurantCleanupError) {
+        throw new Error(
+          "O vínculo falhou e não foi possível desfazer a criação automaticamente. Contate o suporte.",
+        );
+      }
+      throw new Error("Não foi possível vincular a conta; o restaurante criado foi removido.");
+    }
+
+    return restaurant;
   });
 
 export const saveRestaurantMembership = createServerFn({ method: "POST" })

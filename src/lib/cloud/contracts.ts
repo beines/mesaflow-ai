@@ -18,6 +18,11 @@ export const mutationSchema = z.discriminatedUnion('kind', [
  z.object({ kind: z.literal('restaurantName'), ...base, name: z.string().trim().min(1).max(120) }),
  z.object({ kind: z.literal('simulate'), ...base, arrivals: z.number().min(0).max(500), service: z.number().min(1).max(480), added: z.number().int().min(0).max(100) }),
 ]);
+export const restaurantCreationSchema = z.object({
+ name: z.string().trim().min(1).max(120),
+ userId: z.uuid(),
+ role: z.enum(['admin','operator','viewer']),
+});
 export type CloudMutation = z.infer<typeof mutationSchema>;
 export function clock(iso: string | null, zone: string): string | null {
  return iso ? new Intl.DateTimeFormat('pt-BR',{timeZone:zone,hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(iso)) : null;

@@ -15,6 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  createRestaurantWithAccess,
   getAdminAccess,
   removeRestaurantMembership,
   saveRestaurantMembership,
@@ -39,12 +40,30 @@ export const Route = createFileRoute("/_authenticated/admin")({
 function AdminAccessPage() {
   const { data } = useSuspenseQuery(adminAccessQuery);
   const queryClient = useQueryClient();
+  const createRestaurant = useServerFn(createRestaurantWithAccess);
   const saveMembership = useServerFn(saveRestaurantMembership);
   const removeMembership = useServerFn(removeRestaurantMembership);
+  const [newRestaurantName, setNewRestaurantName] = useState("");
+  const [newRestaurantUserId, setNewRestaurantUserId] = useState("");
+  const [newRestaurantRole, setNewRestaurantRole] = useState<"admin" | "operator" | "viewer">(
+    "admin",
+  );
   const [userId, setUserId] = useState("");
   const [restaurantId, setRestaurantId] = useState("");
   const [role, setRole] = useState<"admin" | "operator" | "viewer">("operator");
   const [search, setSearch] = useState("");
+  const createRestaurantMutation = useMutation({
+    mutationFn: createRestaurant,
+    onSuccess: async (restaurant) => {
+      toast.success(`Restaurante "${restaurant.name}" criado e vinculado.`);
+      setNewRestaurantName("");
+      setRestaurantId(restaurant.id);
+      setUserId(newRestaurantUserId);
+      setRole(newRestaurantRole);
+      await queryClient.invalidateQueries({ queryKey: adminAccessQuery.queryKey });
+    },
+    onError: (error) => toast.error(error.message || "Não foi possível criar o restaurante."),
+  });
   const saveMutation = useMutation({
     mutationFn: saveMembership,
     onSuccess: async () => {
@@ -79,6 +98,18 @@ function AdminAccessPage() {
     saveMutation.mutate({ data: { userId, restaurantId, role } });
   }
 
+  function submitNewRestaurant(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newRestaurantName.trim() || !newRestaurantUserId) return;
+    createRestaurantMutation.mutate({
+      data: {
+        name: newRestaurantName,
+        userId: newRestaurantUserId,
+        role: newRestaurantRole,
+      },
+    });
+  }
+
   return (
     <div className="space-y-8">
       <PageHeader
@@ -86,6 +117,68 @@ function AdminAccessPage() {
         title="Acessos aos restaurantes"
         description="Vincule contas que já existem no MesaFlow AI e defina o nível de acesso. Não são criadas nem convidadas novas contas aqui."
       />
+
+      <section className="space-y-4 rounded-xl border bg-card p-4">
+        <div>
+          <h2 className="font-display text-xl font-semibold">Adicionar restaurante</h2>
+          <p className="text-sm text-muted-foreground">
+            Crie um restaurante e já vincule uma conta existente com a permissão escolhida.
+          </p>
+        </div>
+        <form onSubmit={submitNewRestaurant} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-2">
+            <Label htmlFor="new-restaurant-name">Nome do restaurante</Label>
+            <Input
+              id="new-restaurant-name"
+              maxLength={120}
+              required
+              value={newRestaurantName}
+              onChange={(event) => setNewRestaurantName(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="new-restaurant-user">Conta para vincular</Label>
+            <Select value={newRestaurantUserId} onValueChange={setNewRestaurantUserId}>
+              <SelectTrigger id="new-restaurant-user" aria-label="Conta para vincular">
+                <SelectValue placeholder="Selecione uma conta" />
+              </SelectTrigger>
+              <SelectContent>
+                {data.users.map((user) => (
+                  <SelectItem key={user.id} value={user.id}>
+                    {user.email ?? `Conta ${user.id.slice(0, 8)}`}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="grid gap-2">
+            <Label htmlFor="new-restaurant-role">Permissão inicial</Label>
+            <Select
+              value={newRestaurantRole}
+              onValueChange={(value) => setNewRestaurantRole(value as typeof newRestaurantRole)}
+            >
+              <SelectTrigger id="new-restaurant-role" aria-label="Permissão inicial">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="admin">Administrador</SelectItem>
+                <SelectItem value="operator">Operador</SelectItem>
+                <SelectItem value="viewer">Somente leitura</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-end">
+            <Button
+              className="w-full"
+              disabled={
+                createRestaurantMutation.isPending || !data.users.length || !newRestaurantUserId
+              }
+            >
+              {createRestaurantMutation.isPending ? "Criando…" : "Criar e vincular"}
+            </Button>
+          </div>
+        </form>
+      </section>
 
       <form
         onSubmit={submit}

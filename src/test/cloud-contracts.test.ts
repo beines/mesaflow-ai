@@ -1,5 +1,5 @@
 import { describe,expect,it } from 'vitest';
-import { mutationSchema,reservationInstant } from '@/lib/cloud/contracts';
+import { mutationSchema,reservationInstant,restaurantCreationSchema } from '@/lib/cloud/contracts';
 import { demoState } from '@/modules/shared/demo-data';
 import { computeDashboardMetrics } from '@/lib/operations/metrics';
 import { isPlatformAdminEmail } from '@/lib/platform-admin';
@@ -22,5 +22,11 @@ describe('persistent operation constraints',()=>{
   expect(isPlatformAdminEmail('AVELINOCOSTABRENO@GMAIL.COM')).toBe(true);
   expect(isPlatformAdminEmail('other@example.com')).toBe(false);
   expect(isPlatformAdminEmail(undefined)).toBe(false);
+ });
+ it('requires a valid name, account, and role to create a restaurant',()=>{
+  const userId='22222222-2222-4222-8222-222222222222';
+  expect(restaurantCreationSchema.safeParse({name:'Restaurante Centro',userId,role:'admin'}).success).toBe(true);
+  expect(restaurantCreationSchema.safeParse({name:'  ',userId,role:'admin'}).success).toBe(false);
+  expect(restaurantCreationSchema.safeParse({name:'Restaurante Centro',userId,role:'owner'}).success).toBe(false);
  });
 });
